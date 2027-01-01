@@ -374,16 +374,26 @@
     pods: { name: "Pods", count: 2, price: 11, unit: "Pod", pack: "2er-Pack", priceLabel: "Preis pro 2er-Pack in €" }
   };
   var VAPE_BRANDS = [
-    { id: "elfbar", name: "Elf Bar", kinds: ["einweg", "pods"] },
+    { id: "elfbar", name: "Elf Bar", kinds: ["einweg", "pods"], prices: { pods: 11.99 } },
     { id: "lostmary", name: "Lost Mary", kinds: ["einweg"] },
     { id: "geekbar", name: "Geek Bar", kinds: ["einweg"] },
     { id: "vozol", name: "Vozol", kinds: ["einweg"] },
     { id: "randm", name: "RandM", kinds: ["einweg"] },
     { id: "vuse", name: "Vuse", kinds: ["einweg", "pods"] },
+    { id: "veev", name: "VEEV", kinds: ["pods"], prices: { pods: 10.9 } },
     { id: "juul", name: "JUUL", kinds: ["pods"] },
     { id: "andere", name: "Andere Marke", kinds: ["einweg", "pods"] }
   ];
   function vapeBrand(s) { return VAPE_BRANDS.find(function (b) { return b.id === s.brand; }) || VAPE_BRANDS[0]; }
+  // Preis der gewählten Art: markenspezifischer Preis, sonst der Richtwert der Art
+  function vapeKindPrice(s) {
+    var b = vapeBrand(s), id = b.kinds.indexOf(s.kind) >= 0 ? s.kind : b.kinds[0];
+    return (b.prices && b.prices[id]) || VAPE_KINDS[id].price;
+  }
+  function vapeFixed(s) {
+    var b = vapeBrand(s), id = b.kinds.indexOf(s.kind) >= 0 ? s.kind : b.kinds[0];
+    return !!(b.prices && b.prices[id]);
+  }
   function vapeKind(s) {
     var b = vapeBrand(s);
     return VAPE_KINDS[b.kinds.indexOf(s.kind) >= 0 ? s.kind : b.kinds[0]];
@@ -401,7 +411,7 @@
     }
     if (s.type === "vapes" && s.brand) {
       var k = vapeKind(s);
-      return (s.custom ? p(s.pack) : k.price) / k.count;
+      return (s.custom ? p(s.pack) : vapeKindPrice(s)) / k.count;
     }
     return p(s.cost);
   }
@@ -870,11 +880,11 @@
             rerender: true }
         ],
         priceLabel: k.priceLabel, customLabel: "Eigenen Preis eingeben",
-        hint: "Richtwerte aus Händlerangeboten (Einweg etwa 7 €, Pods im 2er-Pack etwa 11 €), nicht je Marke. Trage über „Eigenen Preis“ deinen echten Preis ein. Die Menge darf ein Bruchteil sein, z. B. 0,5 für alle zwei Tage.",
+        hint: "Elf Bar Pods (11,99 €) und VEEV (10,90 €) sind feste Preise je 2er-Pack. Sonst sind es Richtwerte aus Händlerangeboten (Einweg etwa 7 €, Pods etwa 11 €). Trage über „Eigenen Preis“ deinen echten Preis ein. Die Menge darf ein Bruchteil sein, z. B. 0,5 für alle zwei Tage.",
         qtyLabel: (k.unit === "Pod" ? "Pods" : "Einweg-Vapes") + " pro Tag", qtyPh: "z. B. 0,5",
         unitLabel: "Preis pro " + k.unit, resetLabel: "Richtwert für den Preis verwenden",
-        packInfo: function () { return k.pack + " · ca. " + eur.format(s.custom ? p(s.pack) : k.price); },
-        listPrice: function () { return k.price; }
+        packInfo: function () { return k.pack + " · " + (s.custom || vapeFixed(s) ? "" : "ca. ") + eur.format(s.custom ? p(s.pack) : vapeKindPrice(s)); },
+        listPrice: function () { return vapeKindPrice(s); }
       });
     }
     return Object.assign(base, {
