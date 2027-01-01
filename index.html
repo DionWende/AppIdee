@@ -356,13 +356,16 @@
   var PER_CIG = 8.77 / 20;
   // IQOS-Sorten mit Packungsgröße und Preis (laut Produktseiten im IQOS-Shop)
   var IQOS = [
-    { id: "delia-classic-red", name: "DELIA Classic Red", size: 20, price: 7.5 },
-    { id: "levia-deep-mint", name: "LEVIA Deep Mint", size: 20, price: 7.5 },
-    { id: "terea-bold-red", name: "TEREA Bold Red", size: 20, price: 8 },
-    { id: "terea-turquoise-xl", name: "TEREA Turquoise XL", size: 26, price: 10 }
+    { id: "delia", name: "DELIA", size: 20, price: 7.5 },
+    { id: "levia", name: "LEVIA", size: 20, price: 7.5 },
+    { id: "terea", name: "TEREA", size: 20, price: 8 },
+    { id: "terea-xl", name: "TEREA XL", size: 26, price: 10 }
   ];
+  // frühere Schlüssel mit Sortennamen auf die neuen Namen abbilden
+  var IQOS_OLD = { "delia-classic-red": "delia", "levia-deep-mint": "levia", "terea-bold-red": "terea", "terea-turquoise-xl": "terea-xl" };
   function iqosProduct(s) {
-    return IQOS.find(function (x) { return x.id === s.product; }) || IQOS[0];
+    var id = IQOS_OLD[s.product] || s.product;
+    return IQOS.find(function (x) { return x.id === id; }) || IQOS[0];
   }
   function estPrice(size) { return Math.round(size * PER_CIG / 0.05) * 0.05; }
   function unitCost(s) {
@@ -378,6 +381,7 @@
     return p(s.cost);
   }
   function normalize(s) {
+    if (s.type === "iqos" && s.product && IQOS_OLD[s.product]) s.product = IQOS_OLD[s.product];
     if (s.type === "iqos" && !s.product) { s.product = IQOS[0].id; s.custom = false; s.pack = ""; }
     if (s.type === "zigaretten" && s.size === undefined) {
       s.size = "20"; s.custom = true;
