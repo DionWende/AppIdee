@@ -71,7 +71,7 @@
     -webkit-text-size-adjust: 100%;
   }
   .app {
-    height: 100%; max-width: calc(var(--f21) * 21 + var(--f13)); margin: 0 auto;
+    position: relative; height: 100%; max-width: calc(var(--f21) * 21 + var(--f13)); margin: 0 auto;
     display: flex; flex-direction: column; background: var(--bg);
   }
   @media (min-width: 600px) { .app { border-left: var(--f1) solid var(--line); border-right: var(--f1) solid var(--line); } }
@@ -81,7 +81,7 @@
     padding: calc(var(--f21) + env(safe-area-inset-top)) var(--f13) var(--f21);
     display: flex; flex-direction: column; gap: var(--f13);
   }
-  .screen[hidden] { display: none; }
+  [hidden] { display: none !important; }
 
   h1 { font-family: var(--font-display); font-size: var(--f21); font-weight: 800; margin: 0; line-height: 1.2; color: var(--ink); }
   h2 { font-family: var(--font-body); font-size: var(--f13); font-weight: 700; margin: 0; color: var(--muted); text-transform: none; }
@@ -188,6 +188,12 @@
   .summary { display: flex; justify-content: space-between; gap: var(--f13); align-items: baseline; }
   .summary b { font-family: var(--font-display); font-weight: 800; font-size: var(--f21); font-variant-numeric: lining-nums tabular-nums; }
   .hint { color: var(--muted); margin: 0; }
+  .copy { position: absolute; z-index: 5; top: calc(var(--f3) + env(safe-area-inset-top)); right: var(--f13); padding: 0 var(--f5); border-radius: var(--f8); background: var(--bg); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.6; letter-spacing: .02em; pointer-events: none; user-select: none; }
+  #history .summary { align-items: center; }
+  #history .summary span { flex: 1; }
+  #history .summary b { white-space: nowrap; font-size: var(--f13); }
+  .del { background: none; border: 0; padding: var(--f5) 0 var(--f5) var(--f13); font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; white-space: nowrap; }
+  .del.sure { color: var(--accent); font-weight: 700; }
   .calc { display: flex; flex-direction: column; gap: var(--f3); padding: var(--f13); background: var(--field); border-radius: var(--f8); }
   .calc b { font-variant-numeric: tabular-nums; }
   .link-btn { align-self: flex-start; background: none; border: 0; padding: var(--f5) 0; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
@@ -243,6 +249,7 @@
 </head>
 <body>
 <div class="app">
+<div class="copy" aria-label="Copyright Baron">© Baron</div>
 
   <section class="screen" id="screen-home" role="tabpanel" aria-labelledby="tab-home">
     <h1>Rauchfrei</h1>
@@ -1106,7 +1113,7 @@
   }
 
   // Zeitraum: laufend bis „Ich habe geraucht“, danach nur über einen neuen Zeitraum weiter
-  var confirming = false;
+  var confirming = false, delIdx = -1;
   function renderPeriod() {
     var on = !!state.quit;
     $("quit-label").textContent = on ? "Starttag (erster rauchfreier Tag)" : "Starttag des neuen Zeitraums";
@@ -1119,15 +1126,22 @@
       : "Ein Rückfall ist kein Scheitern. Beende den Zeitraum, wenn du geraucht hast, und starte neu.";
     $("history-card").hidden = !state.periods.length;
     $("history").innerHTML = "";
-    state.periods.slice().reverse().forEach(function (pr) {
+    state.periods.forEach(function (pr, i) {
       var n = Math.round((parseDay(pr.end) - parseDay(pr.start)) / 86400000);
       var row = document.createElement("div");
       row.className = "summary";
       var a = document.createElement("span"), b = document.createElement("b");
       a.textContent = dateFmt.format(parseDay(pr.start)) + " – " + dateFmt.format(parseDay(pr.end));
       b.textContent = num.format(n) + (n === 1 ? " Tag" : " Tage");
-      row.appendChild(a); row.appendChild(b);
-      $("history").appendChild(row);
+      var d = document.createElement("button");
+      d.type = "button"; d.className = "del" + (delIdx === i ? " sure" : "");
+      d.textContent = delIdx === i ? "Wirklich löschen?" : "Löschen";
+      d.addEventListener("click", function () {
+        if (delIdx !== i) { delIdx = i; renderPeriod(); return; }
+        state.periods.splice(i, 1); delIdx = -1; persist(); renderPeriod();
+      });
+      row.appendChild(a); row.appendChild(b); row.appendChild(d);
+      $("history").insertBefore(row, $("history").firstChild);    // neueste zuerst
     });
   }
   $("quit").addEventListener("input", function () {
