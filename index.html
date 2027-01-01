@@ -248,6 +248,7 @@
       <div class="days" id="days">0</div>
       <div class="days-label" id="days-label">rauchfreie Tage</div>
       <div class="since" id="since"></div>
+      <button class="link-btn" id="new-period" type="button" hidden>Neuen Zeitraum starten</button>
     </div>
 
     <div class="card money">
@@ -295,9 +296,19 @@
   <section class="screen" id="screen-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
     <h1>Einstellungen</h1>
 
-    <div class="card field">
-      <label for="quit">Starttag (erster rauchfreier Tag)</label>
-      <input id="quit" type="date">
+    <div class="card stack">
+      <div class="field">
+        <label for="quit" id="quit-label"></label>
+        <input id="quit" type="date">
+      </div>
+      <p class="hint" id="period-note"></p>
+      <button class="btn" id="period-btn" type="button"></button>
+      <button class="link-btn" id="period-cancel" type="button" hidden>Abbrechen</button>
+    </div>
+
+    <div class="card stack" id="history-card" hidden>
+      <h2>Frühere Zeiträume</h2>
+      <div id="history" class="stack" style="gap: var(--f8)"></div>
     </div>
 
     <div id="sources" class="stack" style="gap: var(--f13)"></div>
@@ -489,6 +500,7 @@
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   state.sources.forEach(normalize);
+  if (!Array.isArray(state.periods)) state.periods = [];   // beendete Zeiträume: { start, end }
 
   function dayCount() {
     if (!state.quit) return 0;
@@ -501,8 +513,9 @@
     state.sources.forEach(function (s) { daily += p(s.qty) * unitCost(s); qty += p(s.qty); });
 
     $("days").textContent = num.format(days);
-    $("days-label").textContent = days === 1 ? "rauchfreier Tag" : "rauchfreie Tage";
-    $("since").textContent = state.quit ? "seit " + dateFmt.format(parseDay(state.quit)) : "Lege einen Starttag fest.";
+    $("days-label").textContent = !state.quit ? "kein aktiver Zeitraum" : days === 1 ? "rauchfreier Tag" : "rauchfreie Tage";
+    $("since").textContent = state.quit ? "seit " + dateFmt.format(parseDay(state.quit)) : "Starte einen neuen Zeitraum.";
+    $("new-period").hidden = !!state.quit;
     $("saved").textContent = eur.format(days * daily);
     $("saved-sub").textContent = "ca. " + eur.format(daily * 30.4375) + " pro Monat";
     $("pieces").textContent = num.format(Math.round(days * qty));
@@ -1087,8 +1100,49 @@
     return f;
   }
 
-  $("quit").value = state.quit;
-  $("quit").addEventListener("input", function () { state.quit = $("quit").value; persist(); renderHome(); });
+  // Zeitraum: laufend bis „Ich habe geraucht“, danach nur über einen neuen Zeitraum weiter
+  var confirming = false;
+  function renderPeriod() {
+    var on = !!state.quit;
+    $("quit-label").textContent = on ? "Starttag (erster rauchfreier Tag)" : "Starttag des neuen Zeitraums";
+    $("quit").value = on ? state.quit : todayStr();
+    $("quit").max = todayStr();
+    $("period-btn").textContent = on ? (confirming ? "Ja, Zeitraum beenden" : "Ich habe geraucht") : "Neuen Zeitraum starten";
+    $("period-cancel").hidden = !confirming;
+    $("period-note").textContent = !on ? "Kein Zeitraum aktiv. Wähle den Starttag und starte einen neuen Zeitraum."
+      : confirming ? "Der Zeitraum wird beendet und unter „Frühere Zeiträume“ gespeichert. Danach startest du einen neuen."
+      : "Ein Rückfall ist kein Scheitern. Beende den Zeitraum, wenn du geraucht hast, und starte neu.";
+    $("history-card").hidden = !state.periods.length;
+    $("history").innerHTML = "";
+    state.periods.slice().reverse().forEach(function (pr) {
+      var n = Math.round((parseDay(pr.end) - parseDay(pr.start)) / 86400000);
+      var row = document.createElement("div");
+      row.className = "summary";
+      var a = document.createElement("span"), b = document.createElement("b");
+      a.textContent = dateFmt.format(parseDay(pr.start)) + " – " + dateFmt.format(parseDay(pr.end));
+      b.textContent = num.format(n) + (n === 1 ? " Tag" : " Tage");
+      row.appendChild(a); row.appendChild(b);
+      $("history").appendChild(row);
+    });
+  }
+  $("quit").addEventListener("input", function () {
+    if (state.quit && $("quit").value) { state.quit = $("quit").value; persist(); renderHome(); }
+  });
+  $("period-btn").addEventListener("click", function () {
+    if (!state.quit) {
+      if (!$("quit").value) return;
+      state.quit = $("quit").value;
+      state.seen = highestEarned(dayCount());     // Coins eines rückwirkenden Starts nicht nachträglich feiern
+    } else if (!confirming) {
+      confirming = true; renderPeriod(); return;
+    } else {
+      state.periods.push({ start: state.quit, end: todayStr() });
+      state.quit = ""; state.seen = 0; confirming = false;
+    }
+    persist(); renderPeriod(); renderHome();
+  });
+  $("period-cancel").addEventListener("click", function () { confirming = false; renderPeriod(); });
+  $("new-period").addEventListener("click", function () { show("settings"); });
 
   $("add").addEventListener("click", function () {
     var used = state.sources.map(function (s) { return s.type; });
@@ -1123,6 +1177,7 @@
   if (state.seen === undefined) state.seen = highestEarned(dayCount());
   persist();
   renderSources();
+  renderPeriod();
   renderHome();
   show(fromHash());
 })();
