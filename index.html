@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rauchfrei-Zähler</title>
+<meta name="claude:search" content="Ein einfacher Zähler für rauchfreie Tage. Man gibt das Rauchstopp-Datum sowie Zigaretten pro Tag und Packungspreis ein und sieht die rauchfreien Tage, das gesparte Geld und die nicht gerauchten Zigaretten. Helle, ruhige Oberfläche mit großer Tageszahl und Meilenstein-Balken. Auch bekannt als Quit-Smoking-Tracker oder Nichtraucher-Rechner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout: eine schmale Spalte. Oben die große Tageszahl, darunter zwei Kennzahlen, Meilenstein, dann die Eingaben. */
+  :root {
+    --bg: #f2f5f2;
+    --card: #ffffff;
+    --ink: #15211c;
+    --muted: #5d6b64;
+    --accent: #0e7a5a;
+    --money: #a8620a;
+    --line: #dbe3de;
+    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101613; --card: #18211d; --ink: #e8efea; --muted: #97a69e;
+      --accent: #4fd1a1; --money: #e9b15c; --line: #2a3832;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101613; --card: #18211d; --ink: #e8efea; --muted: #97a69e;
+    --accent: #4fd1a1; --money: #e9b15c; --line: #2a3832;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; margin: 0; color: var(--muted); letter-spacing: .01em; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+
+  .hero { display: flex; flex-direction: column; gap: 4px; }
+  .days { font-family: var(--font-display); font-weight: 800; font-size: clamp(4.5rem, 24vw, 7rem); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .days-label { font-size: 1.1rem; font-weight: 500; }
+  .since { color: var(--muted); font-size: .9rem; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 400px) { .stats { grid-template-columns: 1fr; } }
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat .k { color: var(--muted); font-size: .85rem; }
+  .stat .v { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat.money .v { color: var(--money); }
+  .stat .s { color: var(--muted); font-size: .85rem; }
+
+  .mile-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .9rem; }
+  .mile-head span:last-child { color: var(--muted); }
+  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
+  @media (prefers-reduced-motion: reduce) { .bar > div { transition: none; } }
+
+  h2 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin: 0 0 14px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 400px) { .fields { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.wide { grid-column: 1 / -1; }
+  label { font-size: .85rem; color: var(--muted); font-weight: 500; }
+  input {
+    font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0;
+  }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .daily { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .95rem; }
+  .daily b { font-variant-numeric: tabular-nums; }
+  .note { color: var(--muted); font-size: .8rem; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rauchfrei-Zähler</h1>
+
+  <section class="card hero" aria-live="polite">
+    <div class="days" id="days">0</div>
+    <div class="days-label" id="days-label">rauchfreie Tage</div>
+    <div class="since" id="since"></div>
+  </section>
+
+  <section class="card stats">
+    <div class="stat money">
+      <span class="k">Gespart</span>
+      <span class="v" id="saved">0,00 €</span>
+      <span class="s" id="saved-sub"></span>
+    </div>
+    <div class="stat">
+      <span class="k">Nicht gerauchte Zigaretten</span>
+      <span class="v" id="cigs">0</span>
+      <span class="s" id="cigs-sub"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="mile-head">
+      <span id="mile-title"></span>
+      <span id="mile-rest"></span>
+    </div>
+    <div class="bar" role="progressbar" aria-label="Fortschritt zum nächsten Meilenstein" aria-valuemin="0" aria-valuemax="100" id="bar-wrap"><div id="bar"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>Deine Angaben</h2>
+    <div class="fields">
+      <div class="field wide">
+        <label for="quit">Rauchfrei seit (Datum des Rauchstopps)</label>
+        <input id="quit" type="date">
+      </div>
+      <div class="field">
+        <label for="perday">Zigaretten pro Tag (früher)</label>
+        <input id="perday" type="number" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="pack">Zigaretten pro Packung</label>
+        <input id="pack" type="number" min="1" step="1" inputmode="numeric">
+      </div>
+      <div class="field wide">
+        <label for="price">Preis pro Packung in €</label>
+        <input id="price" type="number" min="0" step="0.05" inputmode="decimal">
+      </div>
+    </div>
+    <div class="daily">
+      <span>Rauchen hätte dich pro Tag gekostet</span>
+      <b id="daily">0,00 €</b>
+    </div>
+  </section>
+
+  <p class="note">Deine Angaben bleiben in diesem Browser gespeichert.</p>
+</main>
+
+<script>
+(function () {
+  var KEY = "rauchfrei-v1";
+  var ids = ["quit", "perday", "pack", "price"];
+  var el = {};
+  ids.concat(["days","days-label","since","saved","saved-sub","cigs","cigs-sub","mile-title","mile-rest","bar","bar-wrap","daily"])
+    .forEach(function (i) { el[i] = document.getElementById(i); });
+
+  var MILESTONES = [1, 3, 7, 14, 30, 60, 100, 180, 365, 500, 730, 1000, 1825, 3650];
+  var eur = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+  var num = new Intl.NumberFormat("de-DE");
+  var dateFmt = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric" });
+
+  function todayStr() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function parseDay(s) {
+    var p = s.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+
+  var defaults = { quit: todayStr(), perday: "15", pack: "20", price: "8.50" };
+  var state = Object.assign({}, defaults);
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved) state = Object.assign(state, saved);
+  } catch (e) {}
+
+  ids.forEach(function (i) { el[i].value = state[i]; });
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function render() {
+    var perday = Math.max(0, parseFloat(state.perday) || 0);
+    var pack = Math.max(1, parseFloat(state.pack) || 20);
+    var price = Math.max(0, parseFloat(String(state.price).replace(",", ".")) || 0);
+    var perCig = price / pack;
+    var dailyCost = perday * perCig;
+
+    var days = 0;
+    if (state.quit) {
+      var start = parseDay(state.quit);
+      var now = parseDay(todayStr());
+      days = Math.max(0, Math.round((now - start) / 86400000));
+    }
+
+    el.days.textContent = num.format(days);
+    el["days-label"].textContent = days === 1 ? "rauchfreier Tag" : "rauchfreie Tage";
+    el.since.textContent = state.quit ? "seit " + dateFmt.format(parseDay(state.quit)) : "Trage dein Datum ein.";
+
+    el.saved.textContent = eur.format(days * dailyCost);
+    el["saved-sub"].textContent = "ca. " + eur.format(dailyCost * 30.4375) + " pro Monat";
+    el.cigs.textContent = num.format(Math.round(days * perday));
+    el["cigs-sub"].textContent = num.format(Math.round(days * perday / pack * 10) / 10) + " Packungen";
+    el.daily.textContent = eur.format(dailyCost);
+
+    var next = MILESTONES.find(function (m) { return m > days; }) || days + 1000;
+    var prev = 0;
+    MILESTONES.forEach(function (m) { if (m <= days) prev = m; });
+    var pct = Math.round((days - prev) / (next - prev) * 100);
+    el["mile-title"].textContent = "Nächster Meilenstein: " + num.format(next) + (next === 1 ? " Tag" : " Tage");
+    el["mile-rest"].textContent = "noch " + num.format(next - days) + (next - days === 1 ? " Tag" : " Tage");
+    el.bar.style.width = pct + "%";
+    el["bar-wrap"].setAttribute("aria-valuenow", pct);
+  }
+
+  ids.forEach(function (i) {
+    el[i].addEventListener("input", function () {
+      state[i] = el[i].value;
+      persist();
+      render();
+    });
+  });
+
+  persist();
+  render();
+})();
+</script>
+</body>
+</html>
