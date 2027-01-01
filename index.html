@@ -2,225 +2,380 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rauchfrei-Zähler</title>
-<meta name="claude:search" content="Ein einfacher Zähler für rauchfreie Tage. Man gibt das Rauchstopp-Datum sowie Zigaretten pro Tag und Packungspreis ein und sieht die rauchfreien Tage, das gesparte Geld und die nicht gerauchten Zigaretten. Helle, ruhige Oberfläche mit großer Tageszahl und Meilenstein-Balken. Auch bekannt als Quit-Smoking-Tracker oder Nichtraucher-Rechner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Rauchfrei</title>
+<meta name="claude:search" content="Eine Handy-App für rauchfreie Tage. Die Übersicht zeigt große Zahlen für rauchfreie Tage und gespartes Geld. In den Einstellungen wählt man den Starttag und die Konsumquellen wie Zigaretten, Zigarren, Vapes oder IQOS mit Menge pro Tag und Kosten pro Stück. Untere Menüleiste mit zwei Bereichen, Abstände und Größen nach der Fibonacci-Folge.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  /* Layout: eine schmale Spalte. Oben die große Tageszahl, darunter zwei Kennzahlen, Meilenstein, dann die Eingaben. */
+  /* Layout: eine Handy-Spalte. Oben der Inhalt des gewählten Bereichs, unten die Menüleiste mit zwei Punkten.
+     Alle Abstände, Radien und Schriftgrößen stammen aus der Fibonacci-Folge bis 31: 1, 2, 3, 5, 8, 13, 21.
+     Feldbreiten stehen im Verhältnis 2:3, 3:5 oder 5:8. Höhen sind Summen aus Fibonacci-Zahlen. */
   :root {
-    --bg: #f2f5f2;
+    --f1: 1px; --f2: 2px; --f3: 3px; --f5: 5px; --f8: 8px; --f13: 13px; --f21: 21px;
+    --field-h: calc(var(--f21) + var(--f21) + var(--f3));   /* 45 = 21+21+3 */
+    --hero: calc(var(--f21) * 3);                           /* 63 = 3×21 */
+
+    --bg: #eef2f6;
     --card: #ffffff;
-    --ink: #15211c;
-    --muted: #5d6b64;
-    --accent: #0e7a5a;
-    --money: #a8620a;
-    --line: #dbe3de;
+    --ink: #101a2b;
+    --muted: #566377;
+    --accent: #0a7f6e;
+    --money: #a35f00;
+    --line: #d5dde7;
     --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
     --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #101613; --card: #18211d; --ink: #e8efea; --muted: #97a69e;
-      --accent: #4fd1a1; --money: #e9b15c; --line: #2a3832;
+      --bg: #0e141d; --card: #172030; --ink: #e9eef6; --muted: #9aa8bc;
+      --accent: #4fd6bd; --money: #f0b45a; --line: #263246;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #101613; --card: #18211d; --ink: #e8efea; --muted: #97a69e;
-    --accent: #4fd1a1; --money: #e9b15c; --line: #2a3832;
+    --bg: #0e141d; --card: #172030; --ink: #e9eef6; --muted: #9aa8bc;
+    --accent: #4fd6bd; --money: #f0b45a; --line: #263246;
     color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
-    font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+    font-family: var(--font-body); font-size: var(--f13); line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
   }
-  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
-  h1 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; margin: 0; color: var(--muted); letter-spacing: .01em; }
+  .app {
+    height: 100%; max-width: calc(var(--f21) * 21 + var(--f13)); margin: 0 auto;
+    display: flex; flex-direction: column; background: var(--bg);
+  }
+  @media (min-width: 600px) { .app { border-left: var(--f1) solid var(--line); border-right: var(--f1) solid var(--line); } }
 
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .screen {
+    flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: calc(var(--f21) + env(safe-area-inset-top)) var(--f13) var(--f21);
+    display: flex; flex-direction: column; gap: var(--f13);
+  }
+  .screen[hidden] { display: none; }
 
-  .hero { display: flex; flex-direction: column; gap: 4px; }
-  .days { font-family: var(--font-display); font-weight: 800; font-size: clamp(4.5rem, 24vw, 7rem); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .days-label { font-size: 1.1rem; font-weight: 500; }
-  .since { color: var(--muted); font-size: .9rem; }
+  h1 { font-family: var(--font-display); font-size: var(--f21); font-weight: 800; margin: 0; line-height: 1.2; }
+  h2 { font-family: var(--font-display); font-size: var(--f13); font-weight: 600; margin: 0; color: var(--muted); text-transform: none; }
+  .card { background: var(--card); border: var(--f1) solid var(--line); border-radius: var(--f13); padding: var(--f21); }
+  .stack { display: flex; flex-direction: column; gap: var(--f8); }
 
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 400px) { .stats { grid-template-columns: 1fr; } }
-  .stat { display: flex; flex-direction: column; gap: 2px; }
-  .stat .k { color: var(--muted); font-size: .85rem; }
-  .stat .v { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .stat.money .v { color: var(--money); }
-  .stat .s { color: var(--muted); font-size: .85rem; }
+  /* Übersicht */
+  .hero { display: flex; flex-direction: column; gap: var(--f3); }
+  .days { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--hero) + var(--f21)); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .days-label { font-size: var(--f21); font-weight: 500; line-height: 1.2; }
+  .since { color: var(--muted); }
 
-  .mile-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .9rem; }
+  .money { display: flex; flex-direction: column; gap: var(--f3); }
+  .money .big { font-family: var(--font-display); font-weight: 800; font-size: var(--hero); line-height: 1.05; color: var(--money); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .money .sub { color: var(--muted); }
+
+  .tiles { display: grid; grid-template-columns: 3fr 5fr; gap: var(--f13); }
+  .tile { display: flex; flex-direction: column; gap: var(--f3); padding: var(--f13); border-radius: var(--f13); background: var(--card); border: var(--f1) solid var(--line); min-width: 0; }
+  .tile .k { color: var(--muted); }
+  .tile .v { font-family: var(--font-display); font-weight: 800; font-size: var(--f21); line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+  .mile-head { display: flex; justify-content: space-between; gap: var(--f8); flex-wrap: wrap; }
   .mile-head span:last-child { color: var(--muted); }
-  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .bar { height: var(--f8); background: var(--line); border-radius: 99px; overflow: hidden; margin-top: var(--f8); }
   .bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
   @media (prefers-reduced-motion: reduce) { .bar > div { transition: none; } }
 
-  h2 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin: 0 0 14px; }
-  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 400px) { .fields { grid-template-columns: 1fr; } }
-  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .field.wide { grid-column: 1 / -1; }
-  label { font-size: .85rem; color: var(--muted); font-weight: 500; }
-  input {
-    font: inherit; color: var(--ink); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0;
+  .rows { display: flex; flex-direction: column; }
+  .row { display: flex; justify-content: space-between; gap: var(--f13); padding: var(--f8) 0; border-top: var(--f1) solid var(--line); font-variant-numeric: tabular-nums; }
+  .row:first-child { border-top: 0; }
+  .row b { font-weight: 700; }
+
+  /* Einstellungen */
+  .field { display: flex; flex-direction: column; gap: var(--f5); min-width: 0; }
+  label { color: var(--muted); font-weight: 500; }
+  input, select {
+    font: inherit; font-size: var(--f21); color: var(--ink); background: var(--bg);
+    border: var(--f1) solid var(--line); border-radius: var(--f8);
+    height: var(--field-h); padding: 0 var(--f13); width: 100%; min-width: 0;
   }
-  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .daily { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .95rem; }
-  .daily b { font-variant-numeric: tabular-nums; }
-  .note { color: var(--muted); font-size: .8rem; margin: 0; }
+  select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - var(--f21)) 50%, calc(100% - var(--f13)) 50%; background-size: var(--f8) var(--f8); background-repeat: no-repeat; padding-right: calc(var(--f21) + var(--f13)); }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: var(--f2) solid var(--accent); outline-offset: var(--f1); }
+
+  .source { display: flex; flex-direction: column; gap: var(--f13); }
+  .source-top { display: grid; grid-template-columns: 1fr auto; gap: var(--f8); align-items: end; }
+  .pair { display: grid; grid-template-columns: 2fr 3fr; gap: var(--f13); }
+  .icon-btn {
+    height: var(--field-h); width: var(--field-h); border-radius: var(--f8);
+    border: var(--f1) solid var(--line); background: var(--bg); color: var(--muted);
+    font-size: var(--f21); line-height: 1; cursor: pointer;
+  }
+  .btn {
+    height: var(--field-h); border-radius: var(--f13); border: var(--f2) dashed var(--accent);
+    background: transparent; color: var(--accent); font: inherit; font-weight: 700; font-size: var(--f13); cursor: pointer;
+  }
+  .summary { display: flex; justify-content: space-between; gap: var(--f13); align-items: baseline; }
+  .summary b { font-family: var(--font-display); font-size: var(--f21); font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); margin: 0; }
+
+  /* Menüleiste */
+  nav {
+    display: grid; grid-template-columns: 1fr 1fr; background: var(--card);
+    border-top: var(--f1) solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav button {
+    display: flex; flex-direction: column; align-items: center; gap: var(--f5);
+    padding: var(--f13) var(--f8); background: none; border: 0; color: var(--muted);
+    font: inherit; font-weight: 500; cursor: pointer; min-height: calc(var(--f21) * 3);
+  }
+  nav button svg { width: var(--f21); height: var(--f21); }
+  nav button[aria-selected="true"] { color: var(--accent); font-weight: 700; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Rauchfrei-Zähler</h1>
+<div class="app">
 
-  <section class="card hero" aria-live="polite">
-    <div class="days" id="days">0</div>
-    <div class="days-label" id="days-label">rauchfreie Tage</div>
-    <div class="since" id="since"></div>
-  </section>
+  <section class="screen" id="screen-home" role="tabpanel" aria-labelledby="tab-home">
+    <h1>Rauchfrei</h1>
 
-  <section class="card stats">
-    <div class="stat money">
-      <span class="k">Gespart</span>
-      <span class="v" id="saved">0,00 €</span>
-      <span class="s" id="saved-sub"></span>
+    <div class="card hero" aria-live="polite">
+      <div class="days" id="days">0</div>
+      <div class="days-label" id="days-label">rauchfreie Tage</div>
+      <div class="since" id="since"></div>
     </div>
-    <div class="stat">
-      <span class="k">Nicht gerauchte Zigaretten</span>
-      <span class="v" id="cigs">0</span>
-      <span class="s" id="cigs-sub"></span>
-    </div>
-  </section>
 
-  <section class="card">
-    <div class="mile-head">
-      <span id="mile-title"></span>
-      <span id="mile-rest"></span>
+    <div class="card money">
+      <h2>Gespart</h2>
+      <div class="big" id="saved">0,00 €</div>
+      <div class="sub" id="saved-sub"></div>
     </div>
-    <div class="bar" role="progressbar" aria-label="Fortschritt zum nächsten Meilenstein" aria-valuemin="0" aria-valuemax="100" id="bar-wrap"><div id="bar"></div></div>
-  </section>
 
-  <section class="card">
-    <h2>Deine Angaben</h2>
-    <div class="fields">
-      <div class="field wide">
-        <label for="quit">Rauchfrei seit (Datum des Rauchstopps)</label>
-        <input id="quit" type="date">
-      </div>
-      <div class="field">
-        <label for="perday">Zigaretten pro Tag (früher)</label>
-        <input id="perday" type="number" min="0" step="1" inputmode="numeric">
-      </div>
-      <div class="field">
-        <label for="pack">Zigaretten pro Packung</label>
-        <input id="pack" type="number" min="1" step="1" inputmode="numeric">
-      </div>
-      <div class="field wide">
-        <label for="price">Preis pro Packung in €</label>
-        <input id="price" type="number" min="0" step="0.05" inputmode="decimal">
-      </div>
+    <div class="tiles">
+      <div class="tile"><span class="k">Nicht konsumiert</span><span class="v" id="pieces">0</span></div>
+      <div class="tile"><span class="k">Pro Tag gespart</span><span class="v" id="daily">0,00 €</span></div>
     </div>
-    <div class="daily">
-      <span>Rauchen hätte dich pro Tag gekostet</span>
-      <b id="daily">0,00 €</b>
+
+    <div class="card">
+      <div class="mile-head"><span id="mile-title"></span><span id="mile-rest"></span></div>
+      <div class="bar" id="bar-wrap" role="progressbar" aria-label="Fortschritt zum nächsten Meilenstein" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+    </div>
+
+    <div class="card stack">
+      <h2>Ersparnis nach Quelle</h2>
+      <div class="rows" id="breakdown"></div>
     </div>
   </section>
 
-  <p class="note">Deine Angaben bleiben in diesem Browser gespeichert.</p>
-</main>
+  <section class="screen" id="screen-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <h1>Einstellungen</h1>
+
+    <div class="card field">
+      <label for="quit">Starttag (erster rauchfreier Tag)</label>
+      <input id="quit" type="date">
+    </div>
+
+    <div id="sources" class="stack" style="gap: var(--f13)"></div>
+
+    <button class="btn" id="add" type="button">+ Quelle hinzufügen</button>
+
+    <div class="card stack">
+      <div class="summary"><span>Kosten pro Tag früher</span><b id="cost-day">0,00 €</b></div>
+      <p class="hint">Menge und Kosten gelten für einen normalen Tag, bevor du aufgehört hast. Die Ersparnis rechnet die App daraus aus.</p>
+    </div>
+  </section>
+
+  <nav role="tablist" aria-label="Hauptmenü">
+    <button role="tab" id="tab-home" aria-selected="true" aria-controls="screen-home" data-tab="home" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      <span>Übersicht</span>
+    </button>
+    <button role="tab" id="tab-settings" aria-selected="false" aria-controls="screen-settings" data-tab="settings" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg>
+      <span>Einstellungen</span>
+    </button>
+  </nav>
+</div>
 
 <script>
 (function () {
-  var KEY = "rauchfrei-v1";
-  var ids = ["quit", "perday", "pack", "price"];
-  var el = {};
-  ids.concat(["days","days-label","since","saved","saved-sub","cigs","cigs-sub","mile-title","mile-rest","bar","bar-wrap","daily"])
-    .forEach(function (i) { el[i] = document.getElementById(i); });
-
+  var KEY = "rauchfrei-v2";
+  var TYPES = [
+    { k: "zigaretten", n: "Zigaretten" },
+    { k: "zigarren", n: "Zigarren" },
+    { k: "vapes", n: "Vapes" },
+    { k: "iqos", n: "IQOS" },
+    { k: "tabak", n: "Selbstgedrehte" },
+    { k: "sonstiges", n: "Sonstiges" }
+  ];
   var MILESTONES = [1, 3, 7, 14, 30, 60, 100, 180, 365, 500, 730, 1000, 1825, 3650];
   var eur = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
   var num = new Intl.NumberFormat("de-DE");
   var dateFmt = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric" });
 
+  function $(id) { return document.getElementById(id); }
+  function typeName(k) { var t = TYPES.find(function (x) { return x.k === k; }); return t ? t.n : k; }
+  function p(s) { return Math.max(0, parseFloat(String(s).replace(",", ".")) || 0); }
   function todayStr() {
     var d = new Date();
-    var m = String(d.getMonth() + 1).padStart(2, "0");
-    var day = String(d.getDate()).padStart(2, "0");
-    return d.getFullYear() + "-" + m + "-" + day;
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
-  function parseDay(s) {
-    var p = s.split("-");
-    return new Date(+p[0], +p[1] - 1, +p[2]);
-  }
+  function parseDay(s) { var a = s.split("-"); return new Date(+a[0], +a[1] - 1, +a[2]); }
+  function uid() { return "s" + Math.random().toString(36).slice(2, 8); }
 
-  var defaults = { quit: todayStr(), perday: "15", pack: "20", price: "8.50" };
-  var state = Object.assign({}, defaults);
+  // Startzustand: Beispielwerte, oder gespeicherte Angaben, oder die der früheren Version
+  var state = { quit: todayStr(), sources: [{ id: uid(), type: "zigaretten", qty: "15", cost: "0.43" }] };
   try {
-    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (saved) state = Object.assign(state, saved);
+    var cur = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (cur && Array.isArray(cur.sources)) {
+      state = cur;
+    } else {
+      var old = JSON.parse(localStorage.getItem("rauchfrei-v1") || "null");
+      if (old) {
+        var perCig = p(old.price) / Math.max(1, p(old.pack) || 20);
+        state = { quit: old.quit || todayStr(), sources: [{ id: uid(), type: "zigaretten", qty: String(old.perday || "0"), cost: String(Math.round(perCig * 1000) / 1000) }] };
+      }
+    }
   } catch (e) {}
 
-  ids.forEach(function (i) { el[i].value = state[i]; });
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
-  function persist() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  function dayCount() {
+    if (!state.quit) return 0;
+    return Math.max(0, Math.round((parseDay(todayStr()) - parseDay(state.quit)) / 86400000));
   }
 
-  function render() {
-    var perday = Math.max(0, parseFloat(state.perday) || 0);
-    var pack = Math.max(1, parseFloat(state.pack) || 20);
-    var price = Math.max(0, parseFloat(String(state.price).replace(",", ".")) || 0);
-    var perCig = price / pack;
-    var dailyCost = perday * perCig;
+  function renderHome() {
+    var days = dayCount();
+    var daily = 0, qty = 0;
+    state.sources.forEach(function (s) { daily += p(s.qty) * p(s.cost); qty += p(s.qty); });
 
-    var days = 0;
-    if (state.quit) {
-      var start = parseDay(state.quit);
-      var now = parseDay(todayStr());
-      days = Math.max(0, Math.round((now - start) / 86400000));
-    }
-
-    el.days.textContent = num.format(days);
-    el["days-label"].textContent = days === 1 ? "rauchfreier Tag" : "rauchfreie Tage";
-    el.since.textContent = state.quit ? "seit " + dateFmt.format(parseDay(state.quit)) : "Trage dein Datum ein.";
-
-    el.saved.textContent = eur.format(days * dailyCost);
-    el["saved-sub"].textContent = "ca. " + eur.format(dailyCost * 30.4375) + " pro Monat";
-    el.cigs.textContent = num.format(Math.round(days * perday));
-    el["cigs-sub"].textContent = num.format(Math.round(days * perday / pack * 10) / 10) + " Packungen";
-    el.daily.textContent = eur.format(dailyCost);
+    $("days").textContent = num.format(days);
+    $("days-label").textContent = days === 1 ? "rauchfreier Tag" : "rauchfreie Tage";
+    $("since").textContent = state.quit ? "seit " + dateFmt.format(parseDay(state.quit)) : "Lege einen Starttag fest.";
+    $("saved").textContent = eur.format(days * daily);
+    $("saved-sub").textContent = "ca. " + eur.format(daily * 30.4375) + " pro Monat";
+    $("pieces").textContent = num.format(Math.round(days * qty));
+    $("daily").textContent = eur.format(daily);
 
     var next = MILESTONES.find(function (m) { return m > days; }) || days + 1000;
     var prev = 0;
     MILESTONES.forEach(function (m) { if (m <= days) prev = m; });
     var pct = Math.round((days - prev) / (next - prev) * 100);
-    el["mile-title"].textContent = "Nächster Meilenstein: " + num.format(next) + (next === 1 ? " Tag" : " Tage");
-    el["mile-rest"].textContent = "noch " + num.format(next - days) + (next - days === 1 ? " Tag" : " Tage");
-    el.bar.style.width = pct + "%";
-    el["bar-wrap"].setAttribute("aria-valuenow", pct);
+    $("mile-title").textContent = "Nächster Meilenstein: " + num.format(next) + (next === 1 ? " Tag" : " Tage");
+    $("mile-rest").textContent = "noch " + num.format(next - days) + (next - days === 1 ? " Tag" : " Tage");
+    $("bar").style.width = pct + "%";
+    $("bar-wrap").setAttribute("aria-valuenow", pct);
+
+    var rows = $("breakdown");
+    rows.innerHTML = "";
+    state.sources.forEach(function (s) {
+      var r = document.createElement("div");
+      r.className = "row";
+      var a = document.createElement("span");
+      a.textContent = typeName(s.type);
+      var b = document.createElement("b");
+      b.textContent = eur.format(days * p(s.qty) * p(s.cost));
+      r.appendChild(a); r.appendChild(b);
+      rows.appendChild(r);
+    });
+    $("cost-day").textContent = eur.format(daily);
   }
 
-  ids.forEach(function (i) {
-    el[i].addEventListener("input", function () {
-      state[i] = el[i].value;
-      persist();
-      render();
+  function renderSources() {
+    var box = $("sources");
+    box.innerHTML = "";
+    state.sources.forEach(function (s) {
+      var card = document.createElement("div");
+      card.className = "card source";
+
+      var top = document.createElement("div");
+      top.className = "source-top";
+      var f = document.createElement("div");
+      f.className = "field";
+      var l = document.createElement("label");
+      l.setAttribute("for", "type-" + s.id);
+      l.textContent = "Kostenquelle";
+      var sel = document.createElement("select");
+      sel.id = "type-" + s.id;
+      TYPES.forEach(function (t) {
+        var o = document.createElement("option");
+        o.value = t.k; o.textContent = t.n;
+        if (t.k === s.type) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change", function () { s.type = sel.value; persist(); renderHome(); });
+      f.appendChild(l); f.appendChild(sel);
+
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "icon-btn";
+      del.setAttribute("aria-label", typeName(s.type) + " entfernen");
+      del.textContent = "×";
+      del.addEventListener("click", function () {
+        if (state.sources.length < 2) return;
+        state.sources = state.sources.filter(function (x) { return x.id !== s.id; });
+        persist(); renderSources(); renderHome();
+      });
+      top.appendChild(f);
+      if (state.sources.length > 1) top.appendChild(del); else top.style.gridTemplateColumns = "1fr";
+
+      var pair = document.createElement("div");
+      pair.className = "pair";
+      pair.appendChild(numField("qty-" + s.id, "Menge pro Tag", s, "qty", "Stück"));
+      pair.appendChild(numField("cost-" + s.id, "Kosten pro Stück in €", s, "cost", "0,00"));
+
+      card.appendChild(top); card.appendChild(pair);
+      box.appendChild(card);
     });
+  }
+
+  function numField(id, label, s, prop, ph) {
+    var f = document.createElement("div");
+    f.className = "field";
+    var l = document.createElement("label");
+    l.setAttribute("for", id); l.textContent = label;
+    var i = document.createElement("input");
+    i.id = id; i.type = "text"; i.inputMode = "decimal"; i.placeholder = ph;
+    i.autocomplete = "off";
+    i.value = String(s[prop]).replace(".", ",");
+    i.addEventListener("input", function () { s[prop] = i.value; persist(); renderHome(); });
+    f.appendChild(l); f.appendChild(i);
+    return f;
+  }
+
+  $("quit").value = state.quit;
+  $("quit").addEventListener("input", function () { state.quit = $("quit").value; persist(); renderHome(); });
+
+  $("add").addEventListener("click", function () {
+    var used = state.sources.map(function (s) { return s.type; });
+    var free = TYPES.find(function (t) { return used.indexOf(t.k) < 0; }) || TYPES[TYPES.length - 1];
+    state.sources.push({ id: uid(), type: free.k, qty: "", cost: "" });
+    persist(); renderSources(); renderHome();
+    var last = state.sources[state.sources.length - 1];
+    var el = $("qty-" + last.id);
+    if (el) { el.scrollIntoView({ block: "center" }); }
   });
 
+  // Menüleiste
+  function show(tab) {
+    ["home", "settings"].forEach(function (t) {
+      $("screen-" + t).hidden = t !== tab;
+      $("tab-" + t).setAttribute("aria-selected", t === tab ? "true" : "false");
+    });
+    $("screen-" + tab).scrollTop = 0;
+    try { history.replaceState(null, "", tab === "settings" ? "#einstellungen" : "#uebersicht"); } catch (e) {}
+  }
+  document.querySelectorAll("nav [data-tab]").forEach(function (b) {
+    b.addEventListener("click", function () { show(b.getAttribute("data-tab")); });
+  });
+  window.addEventListener("hashchange", function () { show(location.hash === "#einstellungen" ? "settings" : "home"); });
+
   persist();
-  render();
+  renderSources();
+  renderHome();
+  show(location.hash === "#einstellungen" ? "settings" : "home");
 })();
 </script>
 </body>
