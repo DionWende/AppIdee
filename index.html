@@ -193,6 +193,7 @@
   .summary { display: flex; justify-content: space-between; gap: var(--f13); align-items: baseline; }
   .summary b { font-family: var(--font-display); font-weight: 800; font-size: var(--f21); font-variant-numeric: lining-nums tabular-nums; }
   .hint { color: var(--muted); margin: 0; }
+  .summary small { color: var(--muted); font-size: var(--f13); }
   .copy { position: absolute; z-index: 5; top: calc(var(--f3) + env(safe-area-inset-top)); right: var(--f13); padding: 0 var(--f5); border-radius: var(--f8); background: var(--bg); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.6; letter-spacing: .02em; pointer-events: none; user-select: none; }
   #history .summary { align-items: center; }
   #history .summary span { flex: 1; }
@@ -336,9 +337,9 @@
       <button class="btn" id="theme-btn" type="button"></button>
     </div>
 
-    <div class="card stack">
-      <div class="summary"><span>Kosten pro Tag früher</span><b id="cost-day">0,00 €</b></div>
-      <p class="hint">Menge und Kosten gelten für einen normalen Tag, bevor du aufgehört hast. Die Ersparnis rechnet die App daraus aus.</p>
+    <div class="card stack" id="total-card" hidden>
+      <div class="summary"><span>Gesamtkosten pro Tag früher<br><small id="total-n"></small></span><b id="cost-day">0,00 €</b></div>
+      <p class="hint">Summe aller Kostenquellen an einem normalen Tag, bevor du aufgehört hast. Die Ersparnis rechnet die App daraus aus.</p>
     </div>
   </section>
 
@@ -560,6 +561,9 @@
 
     renderCoins(days, daily);
     $("cost-day").textContent = eur.format(daily);
+    var n = state.sources.filter(function (s) { return s.type; }).length;   // Platzhalter zählt nicht
+    $("total-card").hidden = n < 2;                                          // erst ab zwei Quellen sinnvoll
+    $("total-n").textContent = "Summe aus " + n + " Kostenquellen";
   }
 
   // Vitrine: nur der zuletzt erreichte Coin
