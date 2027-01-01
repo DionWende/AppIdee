@@ -172,8 +172,8 @@
     height: var(--field-h); padding: 0 var(--f13); width: 100%; min-width: 0;
   }
   /* iOS: Datumsfeld hat sonst eine eigene Mindestbreite, ragt aus der Karte und zentriert den Text */
-  input[type="date"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; max-width: 100%; text-align: left; }
-  input[type="date"]::-webkit-date-and-time-value { text-align: left; min-width: 0; margin: 0; }
+  input[type="date"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; max-width: 100%; text-align: center; }
+  input[type="date"]::-webkit-date-and-time-value { text-align: center; min-width: 0; margin: 0; }
   input[type="date"]::-webkit-calendar-picker-indicator { margin: 0; }
   select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - var(--f21)) 50%, calc(100% - var(--f13)) 50%; background-size: var(--f8) var(--f8); background-repeat: no-repeat; padding-right: calc(var(--f21) + var(--f13)); }
   input:focus-visible, select:focus-visible, button:focus-visible { outline: var(--f2) solid var(--ink); outline-offset: var(--f2); }
@@ -315,6 +315,7 @@
       <div class="field">
         <label for="quit" id="quit-label"></label>
         <input id="quit" type="date">
+        <button class="link-btn" id="quit-today" type="button">Heute</button>
       </div>
       <p class="hint" id="period-note"></p>
       <button class="btn" id="period-btn" type="button"></button>
@@ -1162,13 +1163,18 @@
       $("history").insertBefore(row, $("history").firstChild);    // neueste zuerst
     });
   }
-  $("quit").addEventListener("input", function () {
-    if (state.quit && $("quit").value) { state.quit = $("quit").value; persist(); renderHome(); }
-  });
+  // nur heute oder früher: spätere Daten (auch getippte) werden auf heute gesetzt
+  function setQuit(v) {
+    if (v > todayStr()) v = todayStr();
+    $("quit").value = v;
+    if (state.quit && v) { state.quit = v; persist(); renderHome(); }
+  }
+  $("quit").addEventListener("input", function () { if ($("quit").value) setQuit($("quit").value); });
+  $("quit-today").addEventListener("click", function () { setQuit(todayStr()); });
   $("period-btn").addEventListener("click", function () {
     if (!state.quit) {
       if (!$("quit").value) return;
-      state.quit = $("quit").value;
+      state.quit = $("quit").value > todayStr() ? todayStr() : $("quit").value;
       state.seen = highestEarned(dayCount());     // Coins eines rückwirkenden Starts nicht nachträglich feiern
     } else if (!confirming) {
       confirming = true; renderPeriod(); return;
