@@ -140,6 +140,8 @@
   .coin-btn { display: flex; flex-direction: column; align-items: center; gap: var(--f5); padding: 0; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; min-width: 0; }
   /* Goldmünze: SVG-Prägung, Farben aus --c1 (Licht) bis --c5 (Schatten) */
   .coin-gold { --c1: var(--gold-1); --c2: var(--gold-2); --c3: var(--gold-3); --c4: var(--gold-4); --c5: var(--gold-5); }
+  .coin-gold { --ink: color-mix(in oklab, var(--gold-5) 42%, black); }
+  .coin-dim { --ink: color-mix(in oklab, var(--dim-5) 55%, black); }
   .coin-dim { --c1: var(--dim-1); --c2: var(--dim-2); --c3: var(--dim-3); --c4: var(--dim-4); --c5: var(--dim-5); }
   .coin { position: relative; width: 100%; max-width: var(--hero); aspect-ratio: 1; border-radius: 50%; }
   .coin.coin-gold { box-shadow: 0 var(--f3) var(--f8) rgba(0, 0, 0, .3); }
@@ -648,6 +650,27 @@
       '<text' + at + ' dx="' + (-depth * 0.7) + '" dy="' + (-depth * 0.8) + '" style="fill:var(--c1)">' + text + '</text>' +
       '<text' + at + ' fill="url(#' + id + 'relief)" style="stroke:var(--c4)" stroke-width="0.5">' + text + '</text></g>';
   }
+  // Dunkle Einlage wie das B auf der Bitcoin-Münze: fast schwarze Schrift, helle Kante unten rechts
+  function inlay(y, size, spacing, text) {
+    spacing = spacing || 0;
+    var at = ' x="' + (100 + spacing / 2) + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" letter-spacing="' + spacing + '"';
+    var d = size > 40 ? 1.3 : 0.7;
+    return '<g><text' + at + ' dx="' + d + '" dy="' + d + '" style="fill:var(--c1)" opacity="0.85">' + text + '</text>' +
+      '<text' + at + ' dx="' + (-d * 0.5) + '" dy="' + (-d * 0.5) + '" style="fill:var(--c5)" opacity="0.6">' + text + '</text>' +
+      '<text' + at + ' style="fill:var(--ink)">' + text + '</text></g>';
+  }
+  // Leiterbahnen links und rechts neben „TAGE“, wie die Platinenlinien auf der Bitcoin-Münze
+  function traces(y) {
+    var out = '<g fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--ink)" opacity="0.85" stroke-width="1.6">';
+    [-1, 1].forEach(function (side) {
+      var x = function (d) { return (100 + side * d).toFixed(1); };
+      out += '<path d="M' + x(27) + ' ' + y + 'H' + x(35) + 'L' + x(39) + ' ' + (y - 5) + 'H' + x(44) + '"/>' +
+        '<path d="M' + x(27) + ' ' + (y + 6) + 'H' + x(38) + '"/>' +
+        '<circle cx="' + x(46.5) + '" cy="' + (y - 5) + '" r="2.3" style="fill:var(--c3)" stroke-width="1.4"/>' +
+        '<circle cx="' + x(40.5) + '" cy="' + (y + 6) + '" r="2.3" style="fill:var(--c3)" stroke-width="1.4"/>';
+    });
+    return out + '</g>';
+  }
   function medal(id, inner) {
     return '<svg class="coin-svg" viewBox="0 0 200 200" aria-hidden="true"><defs>' +
       '<linearGradient id="' + id + 'rim" x1="0.1" y1="0" x2="0.9" y2="1">' + stopTag(0, 1) + stopTag(0.25, 3) + stopTag(0.5, 2) + stopTag(0.75, 4) + stopTag(1, 2) + '</linearGradient>' +
@@ -681,11 +704,13 @@
             '<ellipse cx="1" cy="1.2" rx="7" ry="2.8" style="fill:var(--c5)"/><ellipse rx="7" ry="2.8" style="fill:var(--c2)"/></g>';
         });
       });
-      inner += relief(starPath(100, 50, 8), id) +
-        embossed(id, 118 - (coin.n.length > 2 ? 4 : 0), digitSize(coin.n.length, true), 0, coin.n) +
-        embossed(id, 141, 13, 2.5, coin.u);
+      var fs = digitSize(coin.n.length, true), ny = 118 - (coin.n.length > 2 ? 4 : 0);
+      inner += traces(137) +
+        relief(starPath(100, 50, 8), id) +
+        inlay(ny, fs, 0, coin.n) +
+        inlay(141, 13, 2.5, coin.u);
     } else {
-      inner += embossed(id, 126 - (coin.n.length > 2 ? 6 : 0), digitSize(coin.n.length, false), 0, coin.n);
+      inner += inlay(126 - (coin.n.length > 2 ? 6 : 0), digitSize(coin.n.length, false), 0, coin.n);
     }
     return medal(id, inner);
   }
