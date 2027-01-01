@@ -368,9 +368,9 @@
     return IQOS.find(function (x) { return x.id === id; }) || IQOS[0];
   }
   // Vapes: Marke, dann Art (Einweg oder Pods). Preise sind Richtwerte je Art, nicht je Marke:
-  // Einweg rund 7 €/Stück (Händlerangebote, z. B. 7,49 €), Pods im 2er-Pack rund 11 € (Händlerangebote 10,95–11,95 €).
+  // Einweg 10,90 €/Stück (Angabe des Nutzers), Pods im 2er-Pack rund 11 € (Händlerangebote 10,95–11,95 €).
   var VAPE_KINDS = {
-    einweg: { name: "Einweg", count: 1, price: 7, unit: "Einweg-Vape", pack: "1 Stück", priceLabel: "Preis pro Stück in €" },
+    einweg: { name: "Einweg", count: 1, price: 10.9, fixed: true, unit: "Einweg-Vape", pack: "1 Stück", priceLabel: "Preis pro Stück in €" },
     pods: { name: "Pods", count: 2, price: 11, unit: "Pod", pack: "2er-Pack", priceLabel: "Preis pro 2er-Pack in €" }
   };
   var VAPE_BRANDS = [
@@ -392,7 +392,7 @@
   }
   function vapeFixed(s) {
     var b = vapeBrand(s), id = b.kinds.indexOf(s.kind) >= 0 ? s.kind : b.kinds[0];
-    return !!(b.prices && b.prices[id]);
+    return !!(VAPE_KINDS[id].fixed || (b.prices && b.prices[id]));
   }
   function vapeKind(s) {
     var b = vapeBrand(s);
@@ -880,7 +880,7 @@
             rerender: true }
         ],
         priceLabel: k.priceLabel, customLabel: "Eigenen Preis eingeben",
-        hint: "Elf Bar Pods (11,99 €) und VEEV (10,90 €) sind feste Preise je 2er-Pack. Sonst sind es Richtwerte aus Händlerangeboten (Einweg etwa 7 €, Pods etwa 11 €). Trage über „Eigenen Preis“ deinen echten Preis ein. Die Menge darf ein Bruchteil sein, z. B. 0,5 für alle zwei Tage.",
+        hint: "Einweg kostet 10,90 € pro Stück, Elf Bar Pods 11,99 € und VEEV 10,90 € pro 2er-Pack. Pods anderer Marken sind ein Richtwert von etwa 11 € aus Händlerangeboten. Trage über „Eigenen Preis“ deinen echten Preis ein. Die Menge darf ein Bruchteil sein, z. B. 0,5 für alle zwei Tage.",
         qtyLabel: (k.unit === "Pod" ? "Pods" : "Einweg-Vapes") + " pro Tag", qtyPh: "z. B. 0,5",
         unitLabel: "Preis pro " + k.unit, resetLabel: "Richtwert für den Preis verwenden",
         packInfo: function () { return k.pack + " · " + (s.custom || vapeFixed(s) ? "" : "ca. ") + eur.format(s.custom ? p(s.pack) : vapeKindPrice(s)); },
