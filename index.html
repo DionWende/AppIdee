@@ -109,6 +109,33 @@
   /* Coins: goldene Medaillen, angelehnt an die Erinnerungsmünzen der Anonymen Alkoholiker */
   .coins-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--f8); }
   .coins-head span { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Vitrine: zeigt nur den neuesten Coin, Tippen öffnet alle Coins */
+  .vitrine { display: flex; flex-direction: column; gap: var(--f13); width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+  .vitrine .coins-head { display: flex; }
+  .coins-head .h2 { font-size: var(--f13); font-weight: 700; color: var(--ink); }
+  .case {
+    position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden;
+    padding: var(--f21) var(--f13) 0; border-radius: var(--f13); border: var(--f1) solid var(--line);
+    background: linear-gradient(180deg, #14264a 0%, #060d1c 100%);
+  }
+  .case::after {   /* Glasreflex */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, rgb(255 255 255 / .12) 0%, rgb(255 255 255 / .04) 28%, transparent 29%, transparent 62%, rgb(255 255 255 / .05) 63%, transparent 75%);
+  }
+  .spot { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 62% 75% at 50% 0%, rgb(255 228 150 / .38), transparent 72%); }
+  .vit-coin { position: relative; z-index: 1; display: block; width: calc(var(--hero) * 2); height: calc(var(--hero) * 2); }
+  .vit-coin .coin { max-width: none; width: 100%; }
+  .vit-coin .empty { position: absolute; inset: 0; display: grid; place-items: center; }
+  .vit-floor { position: relative; z-index: 1; display: block; width: calc(var(--hero) * 2); height: var(--f13); margin-top: calc(var(--f8) * -1); border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .65), transparent); }
+  .shelf { position: relative; z-index: 1; display: block; width: calc(100% + var(--f21) * 2); height: var(--f13); margin-top: calc(var(--f8) * -1); background: linear-gradient(180deg, #b89552 0%, #7d5f2c 45%, #3d2c12 100%); box-shadow: 0 calc(var(--f1) * -1) 0 #e8cf8f inset; }
+  .vit-name { font-family: var(--font-display); font-weight: 800; font-size: var(--f21); line-height: 1.2; }
+  .vit-sub { color: var(--muted); margin-top: calc(var(--f8) * -1); }
+  .vit-link { font-weight: 700; }
+
+  /* Untermenü „Alle Coins“ */
+  .subhead { display: flex; align-items: center; gap: var(--f13); }
+  .back { width: var(--field-h); height: var(--field-h); flex-shrink: 0; border: var(--f1) solid var(--line); border-radius: var(--f8); background: var(--card); color: var(--ink); font: inherit; font-size: var(--f21); line-height: 1; cursor: pointer; }
   .coins { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--f13) var(--f8); }
   .coin-btn { display: flex; flex-direction: column; align-items: center; gap: var(--f5); padding: 0; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; min-width: 0; }
   /* Goldmünze: SVG-Prägung, Farben aus --c1 (Licht) bis --c5 (Schatten) */
@@ -237,8 +264,27 @@
       <div class="bar" id="bar-wrap" role="progressbar" aria-label="Fortschritt zum nächsten Meilenstein" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
     </div>
 
+    <button class="card vitrine" id="vitrine" type="button" aria-label="Alle Coins ansehen">
+      <span class="coins-head"><span class="h2">Deine Coins</span><span id="coin-count"></span></span>
+      <span class="case">
+        <span class="spot" aria-hidden="true"></span>
+        <span class="vit-coin" id="vit-coin"></span>
+        <span class="vit-floor" aria-hidden="true"></span>
+        <span class="shelf" aria-hidden="true"></span>
+      </span>
+      <span class="vit-name" id="vit-name"></span>
+      <span class="vit-sub" id="vit-sub"></span>
+      <span class="vit-link">Alle Coins ansehen ›</span>
+    </button>
+  </section>
+
+  <section class="screen" id="screen-coins" aria-labelledby="coins-title" hidden>
+    <div class="subhead">
+      <button class="back" id="coins-back" type="button" aria-label="Zurück zur Übersicht">‹</button>
+      <h1 id="coins-title">Deine Coins</h1>
+    </div>
     <div class="card stack">
-      <div class="coins-head"><h2>Deine Coins</h2><span id="coin-count"></span></div>
+      <div class="coins-head"><h2>Alle Coins</h2><span id="coin-count-all"></span></div>
       <div class="coins" id="coins"></div>
       <div class="coin-detail" id="coin-detail" aria-live="polite"></div>
     </div>
@@ -479,9 +525,29 @@
     $("cost-day").textContent = eur.format(daily);
   }
 
+  // Vitrine: nur der zuletzt erreichte Coin
+  function renderVitrine(earned, days) {
+    var box = $("vit-coin");
+    if (earned.length) {
+      var c = earned[earned.length - 1];
+      box.innerHTML = coinHTML(c, "front", true, false);
+      $("vit-name").textContent = c.name;
+      var when = new Date(parseDay(state.quit).getTime());
+      when.setDate(when.getDate() + c.d);
+      var next = COINS.find(function (x) { return x.d > days; });
+      $("vit-sub").textContent = "Erreicht am " + dateFmt.format(when) + (next ? " · nächster Coin in " + (next.d - days) + (next.d - days === 1 ? " Tag" : " Tagen") : "");
+    } else {
+      box.innerHTML = coinHTML(COINS[0], "front", true, true);
+      $("vit-name").textContent = "Noch kein Coin";
+      $("vit-sub").textContent = "Der erste Coin kommt nach " + COINS[0].name.toLowerCase() + ".";
+    }
+  }
+
   function renderCoins(days, daily) {
     var earned = COINS.filter(function (c) { return c.d <= days; });
     $("coin-count").textContent = earned.length + " von " + COINS.length;
+    $("coin-count-all").textContent = earned.length + " von " + COINS.length;
+    renderVitrine(earned, days);
 
     // Vorauswahl: zuletzt verdienter Coin, sonst der erste
     if (selectedCoin === null) selectedCoin = earned.length ? earned[earned.length - 1].d : COINS[0].d;
@@ -1011,24 +1077,29 @@
 
   // Menüleiste
   function show(tab) {
-    ["home", "settings"].forEach(function (t) {
+    ["home", "settings", "coins"].forEach(function (t) {
       $("screen-" + t).hidden = t !== tab;
-      $("tab-" + t).setAttribute("aria-selected", t === tab ? "true" : "false");
+    });
+    ["home", "settings"].forEach(function (t) {      // „Alle Coins“ gehört zur Übersicht
+      $("tab-" + t).setAttribute("aria-selected", (t === tab || (tab === "coins" && t === "home")) ? "true" : "false");
     });
     $("screen-" + tab).scrollTop = 0;
     if (tab === "home") checkCoins();
-    try { history.replaceState(null, "", tab === "settings" ? "#einstellungen" : "#uebersicht"); } catch (e) {}
+    try { history.replaceState(null, "", tab === "settings" ? "#einstellungen" : tab === "coins" ? "#coins" : "#uebersicht"); } catch (e) {}
   }
   document.querySelectorAll("nav [data-tab]").forEach(function (b) {
     b.addEventListener("click", function () { show(b.getAttribute("data-tab")); });
   });
-  window.addEventListener("hashchange", function () { show(location.hash === "#einstellungen" ? "settings" : "home"); });
+  function fromHash() { return location.hash === "#einstellungen" ? "settings" : location.hash === "#coins" ? "coins" : "home"; }
+  window.addEventListener("hashchange", function () { show(fromHash()); });
+  $("vitrine").addEventListener("click", function () { show("coins"); });
+  $("coins-back").addEventListener("click", function () { show("home"); });
 
   if (state.seen === undefined) state.seen = highestEarned(dayCount());
   persist();
   renderSources();
   renderHome();
-  show(location.hash === "#einstellungen" ? "settings" : "home");
+  show(fromHash());
 })();
 </script>
 </body>
