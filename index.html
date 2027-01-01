@@ -510,6 +510,7 @@
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   state.sources.forEach(normalize);
+  if (!state.sources.length) state.sources.push({ id: uid(), type: "", qty: "", cost: "" });   // erste Zeile: „Kostenquelle wählen“
   if (!Array.isArray(state.periods)) state.periods = [];   // beendete Zeiträume: { start, end }
 
   function dayCount() {
@@ -526,11 +527,10 @@
     $("days-label").textContent = !state.quit ? "kein aktiver Zeitraum" : days === 1 ? "rauchfreier Tag" : "rauchfreie Tage";
     $("since").textContent = state.quit ? "seit " + dateFmt.format(parseDay(state.quit)) : "Starte einen neuen Zeitraum.";
     $("new-period").hidden = !!state.quit;
-    var known = daily > 0;                         // ohne Kostenquelle und Menge gibt es keine Schätzung
-    $("saved").textContent = known ? eur.format(days * daily) : "–";
-    $("saved-sub").textContent = known ? "ca. " + eur.format(daily * 30.4375) + " pro Monat" : "Wähle in den Einstellungen eine Kostenquelle und trage deine Menge ein.";
-    $("pieces").textContent = known ? num.format(Math.round(days * qty)) : "–";
-    $("daily").textContent = known ? eur.format(daily) : "–";
+    $("saved").textContent = eur.format(days * daily);   // ohne Kostenquelle und Menge bleibt es bei 0,00 €
+    $("saved-sub").textContent = daily > 0 ? "ca. " + eur.format(daily * 30.4375) + " pro Monat" : "Wähle in den Einstellungen eine Kostenquelle und trage deine Menge ein.";
+    $("pieces").textContent = num.format(Math.round(days * qty));
+    $("daily").textContent = eur.format(daily);
 
     var nextCoin = COINS.find(function (c) { return c.d > days; });
     var prev = 0;
@@ -939,6 +939,11 @@
       l.textContent = "Kostenquelle";
       var sel = document.createElement("select");
       sel.id = "type-" + s.id;
+      if (!s.type) {
+        var ph = document.createElement("option");
+        ph.value = ""; ph.textContent = "Kostenquelle wählen"; ph.selected = true;
+        sel.appendChild(ph);
+      }
       TYPES.forEach(function (t) {
         var o = document.createElement("option");
         o.value = t.k; o.textContent = t.n;
@@ -950,7 +955,7 @@
 
       var del = document.createElement("button");
       del.type = "button"; del.className = "icon-btn";
-      del.setAttribute("aria-label", typeName(s.type) + " entfernen");
+      del.setAttribute("aria-label", (typeName(s.type) || "Kostenquelle") + " entfernen");
       del.textContent = "×";
       del.addEventListener("click", function () {
         if (state.sources.length < 2) return;
@@ -961,7 +966,9 @@
       if (state.sources.length > 1) top.appendChild(del); else top.style.gridTemplateColumns = "1fr";
 
       card.appendChild(top);
-      if (s.type === "zigaretten" || s.type === "iqos" || (s.type === "vapes" && s.brand)) {
+      if (!s.type) {
+        // noch nichts gewählt: keine Felder, keine Kosten
+      } else if (s.type === "zigaretten" || s.type === "iqos" || (s.type === "vapes" && s.brand)) {
         card.appendChild(packFields(s));
       } else {
         var pair = document.createElement("div");
@@ -1165,14 +1172,10 @@
   $("new-period").addEventListener("click", function () { show("settings"); });
 
   $("add").addEventListener("click", function () {
-    var used = state.sources.map(function (s) { return s.type; });
-    var free = TYPES.find(function (t) { return used.indexOf(t.k) < 0; }) || TYPES[TYPES.length - 1];
-    var ns = { id: uid(), type: free.k, qty: "", cost: "" };
-    normalizeNew(ns);
-    state.sources.push(ns);
+    if (!state.sources.some(function (x) { return !x.type; })) state.sources.push({ id: uid(), type: "", qty: "", cost: "" });
     persist(); renderSources(); renderHome();
-    var last = state.sources[state.sources.length - 1];
-    var el = $("qty-" + last.id);
+    var open = state.sources.find(function (x) { return !x.type; });
+    var el = $("type-" + open.id);
     if (el) { el.scrollIntoView({ block: "center" }); }
   });
 
