@@ -5,8 +5,8 @@
 <meta name="generator" content="rf-819af3ad90c4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e4222e" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050814" media="(prefers-color-scheme: dark)">
 <script>try { var th = localStorage.getItem("rauchfrei-theme"); if (th) document.documentElement.setAttribute("data-theme", th); } catch (e) {}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Rauchfrei</title>
@@ -251,6 +251,96 @@
   nav button svg { width: var(--f21); height: var(--f21); }
   nav button[aria-selected="true"] { color: var(--ink); font-weight: 700; border-top-color: var(--accent); }
   nav button[aria-selected="true"] svg { color: var(--accent); }
+
+  /* ===== Redesign: weiche Flächen, Schatten statt harter Rahmen, Verlaufskarte, schwebende Menüleiste ===== */
+  :root {
+    --bg: #f5f1ec; --card: #ffffff; --field: #f1ece6; --ink: #16131a; --num: #16131a; --muted: #6b6470;
+    --accent: #e4222e; --line: rgb(22 19 26 / .07);
+    --shadow: 0 1px 2px rgb(22 19 26 / .04), 0 10px 28px rgb(22 19 26 / .07);
+    --bg-glow: radial-gradient(120% 38% at 50% 0%, rgb(228 34 46 / .12), transparent 72%);
+    --hero-bg: linear-gradient(145deg, #f2414c 0%, #c8102e 55%, #8f0a22 100%);
+    --hero-ink: #ffffff; --hero-muted: rgb(255 255 255 / .8); --hero-glow: rgb(255 255 255 / .26);
+    --days-fill: #ffffff;
+    --money-fill: linear-gradient(120deg, #16131a 35%, #c8102e 140%);
+    --bar-fill: linear-gradient(90deg, #ff5a64, #c8102e);
+    --btn-bg: linear-gradient(135deg, #f2414c, #c8102e); --btn-fg: #ffffff;
+    --btn-shadow: 0 6px 16px rgb(200 16 46 / .28);
+    --nav-bg: rgb(255 255 255 / .8);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #050814; --card: #0f1a33; --field: #0a1226; --ink: #f3ead9; --num: #f3ead9; --muted: #9fa9c0;
+      --accent: #e3c98f; --line: rgb(255 255 255 / .08);
+      --shadow: inset 0 1px 0 rgb(255 255 255 / .05), 0 14px 34px rgb(0 0 0 / .5);
+      --bg-glow: radial-gradient(120% 38% at 50% 0%, rgb(227 201 143 / .13), transparent 72%);
+      --hero-bg: linear-gradient(150deg, #22407a 0%, #14294f 52%, #0b1730 100%);
+      --hero-ink: #f3ead9; --hero-muted: rgb(243 234 217 / .7); --hero-glow: rgb(227 201 143 / .26);
+      --days-fill: linear-gradient(180deg, #fbefcf 0%, #e3c98f 55%, #b98f45 100%);
+      --money-fill: linear-gradient(180deg, #fbefcf 0%, #e3c98f 60%, #c29a52 100%);
+      --bar-fill: linear-gradient(90deg, #b98f45, #f0dba8);
+      --btn-bg: linear-gradient(135deg, #f0dba8, #c9a45c); --btn-fg: #1a1405;
+      --btn-shadow: 0 6px 18px rgb(227 201 143 / .2);
+      --nav-bg: rgb(15 26 51 / .82);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #050814; --card: #0f1a33; --field: #0a1226; --ink: #f3ead9; --num: #f3ead9; --muted: #9fa9c0;
+    --accent: #e3c98f; --line: rgb(255 255 255 / .08);
+    --shadow: inset 0 1px 0 rgb(255 255 255 / .05), 0 14px 34px rgb(0 0 0 / .5);
+    --bg-glow: radial-gradient(120% 38% at 50% 0%, rgb(227 201 143 / .13), transparent 72%);
+    --hero-bg: linear-gradient(150deg, #22407a 0%, #14294f 52%, #0b1730 100%);
+    --hero-ink: #f3ead9; --hero-muted: rgb(243 234 217 / .7); --hero-glow: rgb(227 201 143 / .26);
+    --days-fill: linear-gradient(180deg, #fbefcf 0%, #e3c98f 55%, #b98f45 100%);
+    --money-fill: linear-gradient(180deg, #fbefcf 0%, #e3c98f 60%, #c29a52 100%);
+    --bar-fill: linear-gradient(90deg, #b98f45, #f0dba8);
+    --btn-bg: linear-gradient(135deg, #f0dba8, #c9a45c); --btn-fg: #1a1405;
+    --btn-shadow: 0 6px 18px rgb(227 201 143 / .2);
+    --nav-bg: rgb(15 26 51 / .82);
+  }
+
+  .app { background: var(--bg-glow), var(--bg); }
+  .screen { padding-top: calc(var(--f21) + var(--f8) + env(safe-area-inset-top)); scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  h1 { font-size: calc(var(--f21) + var(--f13)); letter-spacing: -.01em; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; }
+  .card { border-radius: var(--f21); box-shadow: var(--shadow); }
+  .tile { border-radius: var(--f21); padding: calc(var(--f13) + var(--f5)); box-shadow: var(--shadow); }
+
+  .screen > * { flex-shrink: 0; }   /* sonst schrumpft die Tageskarte (overflow: hidden) in der Spalte */
+  .card.hero { background: var(--hero-bg); color: var(--hero-ink); border: 0; position: relative; overflow: hidden; padding-bottom: calc(var(--f21) + var(--f5)); }
+  .hero::after { content: ""; position: absolute; right: -55px; top: -55px; width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(closest-side, var(--hero-glow), transparent); pointer-events: none; }
+  .hero > * { position: relative; z-index: 1; }
+  .hero .days { background: var(--days-fill); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .04em; }
+  .hero .days-label { color: var(--hero-ink); }
+  .hero .since { color: var(--hero-muted); }
+  .hero .link-btn { color: var(--hero-ink); background: rgb(255 255 255 / .16); border-radius: 99px; padding: var(--f8) var(--f13); text-decoration: none; margin-top: var(--f8); }
+
+  .money .big { background: var(--money-fill); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
+
+  .bar { background: var(--field); height: var(--f8); }
+  .bar > div { background: var(--bar-fill); }
+
+  input, select { border: var(--f1) solid transparent; border-radius: var(--f13); background-color: var(--field); transition: border-color .2s, box-shadow .2s; }
+  input:focus-visible, select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 20%, transparent); }
+  .icon-btn { border: 0; border-radius: var(--f13); }
+  .back { border: 0; border-radius: 99px; box-shadow: var(--shadow); }
+
+  .btn { height: calc(var(--field-h) + var(--f3)); border: 0; border-radius: 99px; background: var(--btn-bg); color: var(--btn-fg); box-shadow: var(--btn-shadow); transition: transform .15s ease, filter .15s ease; }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:active { transform: scale(.98); }
+  #add { background: var(--card); color: var(--ink); box-shadow: var(--shadow); border: var(--f1) solid var(--line); }
+  #theme-btn { background: var(--field); color: var(--ink); box-shadow: none; }
+
+  nav { margin: 0 var(--f13) calc(var(--f13) + env(safe-area-inset-bottom)); padding: var(--f5); gap: var(--f5); border: var(--f1) solid var(--line); border-radius: 99px; background: var(--nav-bg); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
+  nav button { border-top: 0; border-radius: 99px; min-height: calc(var(--f21) * 2 + var(--f13)); padding: var(--f8); transition: background .2s ease, color .2s ease; }
+  nav button[aria-selected="true"] { background: color-mix(in oklab, var(--accent) 14%, transparent); }
+
+  @keyframes rf-in { from { opacity: 0; transform: translateY(13px); } }
+  .screen > * { animation: rf-in .5s cubic-bezier(.22, .8, .24, 1) both; }
+  .screen > *:nth-child(2) { animation-delay: .05s; } .screen > *:nth-child(3) { animation-delay: .1s; }
+  .screen > *:nth-child(4) { animation-delay: .15s; } .screen > *:nth-child(5) { animation-delay: .2s; }
+  .screen > *:nth-child(n+6) { animation-delay: .25s; }
+  @media (prefers-reduced-motion: reduce) { .screen > * { animation: none; } .btn { transition: none; } }
 </style>
 </head>
 <body>
@@ -1197,7 +1287,7 @@
   function renderTheme() {
     $("theme-now").textContent = isDark() ? "Darkmode" : "Normal";
     $("theme-btn").textContent = isDark() ? "Zum normalen Modus wechseln" : "Zum Darkmode wechseln";
-    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute("media"); m.content = isDark() ? "#000000" : "#e4222e"; });
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute("media"); m.content = isDark() ? "#050814" : "#f5f1ec"; });
   }
   $("theme-btn").addEventListener("click", function () {
     var t = isDark() ? "light" : "dark";
