@@ -406,7 +406,7 @@
   function uid() { return "s" + Math.random().toString(36).slice(2, 8); }
 
   // Startzustand: Beispielwerte, oder gespeicherte Angaben, oder die der früheren Version
-  var state = { quit: todayStr(), sources: [{ id: uid(), type: "zigaretten", qty: "15", size: "22", custom: false, pack: "" }] };
+  var state = { quit: todayStr(), sources: [] };   // keine Schätzung, bis der Nutzer selbst eine Kostenquelle wählt
   try {
     var cur = JSON.parse(localStorage.getItem(KEY) || "null");
     if (cur && Array.isArray(cur.sources)) {
@@ -526,10 +526,11 @@
     $("days-label").textContent = !state.quit ? "kein aktiver Zeitraum" : days === 1 ? "rauchfreier Tag" : "rauchfreie Tage";
     $("since").textContent = state.quit ? "seit " + dateFmt.format(parseDay(state.quit)) : "Starte einen neuen Zeitraum.";
     $("new-period").hidden = !!state.quit;
-    $("saved").textContent = eur.format(days * daily);
-    $("saved-sub").textContent = "ca. " + eur.format(daily * 30.4375) + " pro Monat";
-    $("pieces").textContent = num.format(Math.round(days * qty));
-    $("daily").textContent = eur.format(daily);
+    var known = daily > 0;                         // ohne Kostenquelle und Menge gibt es keine Schätzung
+    $("saved").textContent = known ? eur.format(days * daily) : "–";
+    $("saved-sub").textContent = known ? "ca. " + eur.format(daily * 30.4375) + " pro Monat" : "Wähle in den Einstellungen eine Kostenquelle und trage deine Menge ein.";
+    $("pieces").textContent = known ? num.format(Math.round(days * qty)) : "–";
+    $("daily").textContent = known ? eur.format(daily) : "–";
 
     var nextCoin = COINS.find(function (c) { return c.d > days; });
     var prev = 0;
@@ -613,7 +614,7 @@
       var r = c.d - days;
       line("m", "Noch " + num.format(r) + (r === 1 ? " Tag" : " Tage") + " bis zu diesem Coin");
     }
-    line("m", "Bis dahin gespart: " + eur.format(c.d * daily));
+    if (daily > 0) line("m", "Bis dahin gespart: " + eur.format(c.d * daily));
     line("m", c.msg, "p");
   }
 
@@ -1166,7 +1167,9 @@
   $("add").addEventListener("click", function () {
     var used = state.sources.map(function (s) { return s.type; });
     var free = TYPES.find(function (t) { return used.indexOf(t.k) < 0; }) || TYPES[TYPES.length - 1];
-    state.sources.push({ id: uid(), type: free.k, qty: "", cost: "" });
+    var ns = { id: uid(), type: free.k, qty: "", cost: "" };
+    normalizeNew(ns);
+    state.sources.push(ns);
     persist(); renderSources(); renderHome();
     var last = state.sources[state.sources.length - 1];
     var el = $("qty-" + last.id);
