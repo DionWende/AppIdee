@@ -354,6 +354,16 @@
   // Richtwert: Durchschnittspreis einer 20er-Packung ab 2027 laut Bundesfinanzministerium (8,77 €), linear auf die Packungsgröße umgerechnet, auf 5 Cent gerundet
   var PACK_SIZES = [17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28];
   var PER_CIG = 8.77 / 20;
+  // IQOS-Sorten mit Packungsgröße und Preis (laut Produktseiten im IQOS-Shop)
+  var IQOS = [
+    { id: "delia-classic-red", name: "DELIA Classic Red", size: 20, price: 7.5 },
+    { id: "levia-deep-mint", name: "LEVIA Deep Mint", size: 20, price: 7.5 },
+    { id: "terea-bold-red", name: "TEREA Bold Red", size: 20, price: 8 },
+    { id: "terea-turquoise-xl", name: "TEREA Turquoise XL", size: 26, price: 10 }
+  ];
+  function iqosProduct(s) {
+    return IQOS.find(function (x) { return x.id === s.product; }) || IQOS[0];
+  }
   function estPrice(size) { return Math.round(size * PER_CIG / 0.05) * 0.05; }
   function unitCost(s) {
     if (s.type === "zigaretten") {
@@ -361,9 +371,14 @@
       var price = s.custom ? p(s.pack) : estPrice(size);
       return price / size;
     }
+    if (s.type === "iqos") {
+      var prod = iqosProduct(s);
+      return (s.custom ? p(s.pack) : prod.price) / prod.size;
+    }
     return p(s.cost);
   }
   function normalize(s) {
+    if (s.type === "iqos" && !s.product) { s.product = IQOS[0].id; s.custom = false; s.pack = ""; }
     if (s.type === "zigaretten" && s.size === undefined) {
       s.size = "20"; s.custom = true;
       s.pack = String(Math.round(p(s.cost) * 20 * 100) / 100);
@@ -734,6 +749,7 @@
 
   function normalizeNew(s) {
     if (s.type === "zigaretten" && s.size === undefined) { s.size = "20"; s.custom = false; s.pack = ""; }
+    if (s.type === "iqos" && !s.product) { s.product = IQOS[0].id; s.custom = false; s.pack = ""; }
   }
 
   function renderSources() {
@@ -758,7 +774,7 @@
         if (t.k === s.type) o.selected = true;
         sel.appendChild(o);
       });
-      sel.addEventListener("change", function () { s.type = sel.value; normalizeNew(s); persist(); renderSources(); renderHome(); });
+      sel.addEventListener("change", function () { s.type = sel.value; s.custom = false; s.pack = ""; normalizeNew(s); persist(); renderSources(); renderHome(); });
       f.appendChild(l); f.appendChild(sel);
 
       var del = document.createElement("button");
@@ -774,8 +790,8 @@
       if (state.sources.length > 1) top.appendChild(del); else top.style.gridTemplateColumns = "1fr";
 
       card.appendChild(top);
-      if (s.type === "zigaretten") {
-        card.appendChild(cigaretteFields(s));
+      if (s.type === "zigaretten" || s.type === "iqos") {
+        card.appendChild(packFields(s));
       } else {
         var pair = document.createElement("div");
         pair.className = "pair";
@@ -787,8 +803,32 @@
     });
   }
 
-  // Zigaretten: Packungsgröße wählen, Preis folgt automatisch; nur die Anzahl pro Tag tippt man selbst
-  function cigaretteFields(s) {
+  // Zigaretten und IQOS: Packung bzw. Sorte wählen, Preis und Stückzahl folgen automatisch;
+  // nur die Menge pro Tag tippt man selbst.
+  function packConfig(s) {
+    if (s.type === "iqos") {
+      return {
+        label: "Sorte", hint: "Preise wie im IQOS-Shop angezeigt.",
+        qtyLabel: "Sticks pro Tag", unitLabel: "Preis pro Stick", resetLabel: "Preis der Sorte verwenden",
+        options: IQOS.map(function (x) { return { value: x.id, text: x.name }; }),
+        packInfo: function () { var pr = iqosProduct(s); return pr.size + " Stück · " + eur.format(s.custom ? p(s.pack) : pr.price); },
+        current: function () { return iqosProduct(s).id; },
+        select: function (v) { s.product = v; },
+        listPrice: function () { return iqosProduct(s).price; }
+      };
+    }
+    return {
+      label: "Packungsgröße", hint: "",
+      qtyLabel: "Zigaretten pro Tag", unitLabel: "Preis pro Zigarette", resetLabel: "Richtwert für den Preis verwenden",
+      options: PACK_SIZES.map(function (n) { return { value: String(n), text: n + " Stück · ca. " + eur.format(estPrice(n)) }; }),
+      current: function () { return String(s.size); },
+      select: function (v) { s.size = v; },
+      listPrice: function () { return estPrice(p(s.size) || 20); }
+    };
+  }
+
+  function packFields(s) {
+    var cfg = packConfig(s);
     var wrap = document.createElement("div");
     wrap.className = "source";
 
@@ -796,17 +836,16 @@
     f.className = "field";
     var l = document.createElement("label");
     l.setAttribute("for", "size-" + s.id);
-    l.textContent = "Packungsgröße";
+    l.textContent = cfg.label;
     var sel = document.createElement("select");
     sel.id = "size-" + s.id;
-    PACK_SIZES.forEach(function (n) {
+    cfg.options.forEach(function (op) {
       var o = document.createElement("option");
-      o.value = String(n);
-      o.textContent = n + " Stück · ca. " + eur.format(estPrice(n));
-      if (String(n) === String(s.size)) o.selected = true;
+      o.value = op.value; o.textContent = op.text;
+      if (op.value === cfg.current()) o.selected = true;
       sel.appendChild(o);
     });
-    sel.addEventListener("change", function () { s.size = sel.value; persist(); updateCalc(); renderHome(); });
+    sel.addEventListener("change", function () { cfg.select(sel.value); persist(); updateCalc(); renderHome(); });
     f.appendChild(l); f.appendChild(sel);
     wrap.appendChild(f);
 
@@ -815,15 +854,15 @@
     }
     var toggle = document.createElement("button");
     toggle.type = "button"; toggle.className = "link-btn";
-    toggle.textContent = s.custom ? "Richtwert für den Preis verwenden" : "Eigenen Packungspreis eingeben";
+    toggle.textContent = s.custom ? cfg.resetLabel : "Eigenen Packungspreis eingeben";
     toggle.addEventListener("click", function () {
       s.custom = !s.custom;
-      if (s.custom && !s.pack) s.pack = String(Math.round(estPrice(p(s.size) || 20) * 100) / 100);
+      if (s.custom && !s.pack) s.pack = String(Math.round(cfg.listPrice() * 100) / 100);
       persist(); renderSources(); renderHome();
     });
     wrap.appendChild(toggle);
 
-    wrap.appendChild(numField("qty-" + s.id, "Zigaretten pro Tag", s, "qty", "Stück", updateCalc));
+    wrap.appendChild(numField("qty-" + s.id, cfg.qtyLabel, s, "qty", "Stück", updateCalc));
 
     var calc = document.createElement("div");
     calc.className = "calc";
@@ -831,7 +870,9 @@
       var u = unitCost(s);
       var q = p(s.qty);
       calc.innerHTML = "";
-      [["Preis pro Zigarette", eur.format(u)], ["Kosten pro Tag", eur.format(u * q)]].forEach(function (r) {
+      var rows = [[cfg.unitLabel, eur.format(u)], ["Kosten pro Tag", eur.format(u * q)]];
+      if (cfg.packInfo) rows.unshift(["Packung", cfg.packInfo()]);
+      rows.forEach(function (r) {
         var row = document.createElement("div");
         row.className = "summary";
         var a = document.createElement("span"); a.textContent = r[0];
@@ -842,6 +883,11 @@
     }
     updateCalc();
     wrap.appendChild(calc);
+    if (cfg.hint) {
+      var h = document.createElement("p");
+      h.className = "hint"; h.textContent = cfg.hint;
+      wrap.appendChild(h);
+    }
     return wrap;
   }
 
