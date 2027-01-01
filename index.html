@@ -309,17 +309,17 @@
   var COINS = [
     { d: 1,    n: "1", u: "TAG",  name: "1 Tag",     msg: "Der erste Tag ist geschafft. Damit hat alles angefangen." },
     { d: 3,    n: "3", u: "TAGE",  name: "3 Tage",    msg: "Die ersten Tage sind die schwersten. Du bist durch." },
-    { d: 7,    n: "7", u: "WOCHE",  name: "1 Woche",   msg: "Eine ganze Woche ohne Zigarette. Das ist keine Kleinigkeit." },
-    { d: 14,   n: "14", u: "WOCHEN", name: "2 Wochen",  msg: "Zwei Wochen am Stück. Du beweist dir jeden Tag aufs Neue, dass es geht." },
-    { d: 30,   n: "30", u: "MONAT", name: "1 Monat",   msg: "Ein Monat rauchfrei. Aus dem Entschluss wird langsam Alltag." },
-    { d: 60,   n: "2", u: "MONATE",  name: "2 Monate",  msg: "Zwei Monate. Immer mehr Tage laufen ohne Gedanken an die Zigarette." },
-    { d: 91,   n: "3", u: "MONATE",  name: "1 Quartal", msg: "Ein Vierteljahr rauchfrei. Darauf kannst du wirklich stolz sein." },
-    { d: 182,  n: "6", u: "MONATE",  name: "6 Monate",  msg: "Ein halbes Jahr. Du hast schon mehr geschafft, als die meisten durchhalten." },
-    { d: 274,  n: "9", u: "MONATE",  name: "9 Monate",  msg: "Neun Monate. Bis zum ersten Jahrestag ist es nur noch ein Quartal." },
-    { d: 365,  n: "1", u: "JAHR",  name: "1 Jahr",    msg: "Ein ganzes Jahr rauchfrei. Das ist ein Grund zum Feiern." },
-    { d: 730,  n: "2", u: "JAHRE",  name: "2 Jahre",   msg: "Zwei Jahre. Rauchfrei ist jetzt ein fester Teil von dir." },
-    { d: 1826, n: "5", u: "JAHRE",  name: "5 Jahre",   msg: "Fünf Jahre. Du hast dein Leben dauerhaft verändert." },
-    { d: 3652, n: "10", u: "JAHRE", name: "10 Jahre",  msg: "Zehn Jahre rauchfrei. Eine Leistung fürs Leben." }
+    { d: 7,    n: "7", u: "TAGE",  name: "1 Woche",   msg: "Eine ganze Woche ohne Zigarette. Das ist keine Kleinigkeit." },
+    { d: 14,    n: "14", u: "TAGE", name: "2 Wochen",  msg: "Zwei Wochen am Stück. Du beweist dir jeden Tag aufs Neue, dass es geht." },
+    { d: 30,    n: "30", u: "TAGE", name: "1 Monat",   msg: "Ein Monat rauchfrei. Aus dem Entschluss wird langsam Alltag." },
+    { d: 60,    n: "60", u: "TAGE",  name: "2 Monate",  msg: "Zwei Monate. Immer mehr Tage laufen ohne Gedanken an die Zigarette." },
+    { d: 91,    n: "91", u: "TAGE",  name: "1 Quartal", msg: "Ein Vierteljahr rauchfrei. Darauf kannst du wirklich stolz sein." },
+    { d: 182,    n: "182", u: "TAGE",  name: "6 Monate",  msg: "Ein halbes Jahr. Du hast schon mehr geschafft, als die meisten durchhalten." },
+    { d: 274,    n: "274", u: "TAGE",  name: "9 Monate",  msg: "Neun Monate. Bis zum ersten Jahrestag ist es nur noch ein Quartal." },
+    { d: 365,    n: "365", u: "TAGE",  name: "1 Jahr",    msg: "Ein ganzes Jahr rauchfrei. Das ist ein Grund zum Feiern." },
+    { d: 730,    n: "730", u: "TAGE",  name: "2 Jahre",   msg: "Zwei Jahre. Rauchfrei ist jetzt ein fester Teil von dir." },
+    { d: 1826,    n: "1826", u: "TAGE",  name: "5 Jahre",   msg: "Fünf Jahre. Du hast dein Leben dauerhaft verändert." },
+    { d: 3652,    n: "3652", u: "TAGE", name: "10 Jahre",  msg: "Zehn Jahre rauchfrei. Eine Leistung fürs Leben." }
   ];
   var selectedCoin = null;
   var eur = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
@@ -532,6 +532,11 @@
       inner +
       '<ellipse cx="68" cy="52" rx="52" ry="34" fill="url(#' + id + 'gloss)"/></svg>';
   }
+  // Schriftgröße der Tageszahl je nach Stellenzahl (1 bis 4 Ziffern)
+  function digitSize(len, detailed) {
+    var big = detailed ? [66, 56, 46, 38] : [80, 70, 58, 46];
+    return big[Math.min(len, 4) - 1];
+  }
   function frontFace(coin, detailed, id) {
     var inner = beads(75.5, 56) + engraved(68);
     if (detailed) {
@@ -543,10 +548,10 @@
         });
       });
       inner += relief(starPath(100, 50, 8), id) +
-        embossed(id, 118, coin.n.length > 1 ? 56 : 66, 0, coin.n) +
+        embossed(id, 118 - (coin.n.length > 2 ? 4 : 0), digitSize(coin.n.length, true), 0, coin.n) +
         embossed(id, 141, 13, 2.5, coin.u);
     } else {
-      inner += embossed(id, 126, coin.n.length > 1 ? 70 : 80, 0, coin.n);
+      inner += embossed(id, 126 - (coin.n.length > 2 ? 6 : 0), digitSize(coin.n.length, false), 0, coin.n);
     }
     return medal(id, inner);
   }
