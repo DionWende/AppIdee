@@ -367,6 +367,27 @@
     var id = IQOS_OLD[s.product] || s.product;
     return IQOS.find(function (x) { return x.id === id; }) || IQOS[0];
   }
+  // Vapes: Marke, dann Art (Einweg oder Pods). Preise sind Richtwerte je Art, nicht je Marke:
+  // Einweg rund 7 €/Stück (Händlerangebote, z. B. 7,49 €), Pods im 2er-Pack rund 11 € (Händlerangebote 10,95–11,95 €).
+  var VAPE_KINDS = {
+    einweg: { name: "Einweg", count: 1, price: 7, unit: "Einweg-Vape", pack: "1 Stück", priceLabel: "Preis pro Stück in €" },
+    pods: { name: "Pods", count: 2, price: 11, unit: "Pod", pack: "2er-Pack", priceLabel: "Preis pro 2er-Pack in €" }
+  };
+  var VAPE_BRANDS = [
+    { id: "elfbar", name: "Elf Bar", kinds: ["einweg", "pods"] },
+    { id: "lostmary", name: "Lost Mary", kinds: ["einweg"] },
+    { id: "geekbar", name: "Geek Bar", kinds: ["einweg"] },
+    { id: "vozol", name: "Vozol", kinds: ["einweg"] },
+    { id: "randm", name: "RandM", kinds: ["einweg"] },
+    { id: "vuse", name: "Vuse", kinds: ["einweg", "pods"] },
+    { id: "juul", name: "JUUL", kinds: ["pods"] },
+    { id: "andere", name: "Andere Marke", kinds: ["einweg", "pods"] }
+  ];
+  function vapeBrand(s) { return VAPE_BRANDS.find(function (b) { return b.id === s.brand; }) || VAPE_BRANDS[0]; }
+  function vapeKind(s) {
+    var b = vapeBrand(s);
+    return VAPE_KINDS[b.kinds.indexOf(s.kind) >= 0 ? s.kind : b.kinds[0]];
+  }
   function estPrice(size) { return Math.round(size * PER_CIG / 0.05) * 0.05; }
   function unitCost(s) {
     if (s.type === "zigaretten") {
@@ -378,9 +399,16 @@
       var prod = iqosProduct(s);
       return (s.custom ? p(s.pack) : prod.price) / prod.size;
     }
+    if (s.type === "vapes" && s.brand) {
+      var k = vapeKind(s);
+      return (s.custom ? p(s.pack) : k.price) / k.count;
+    }
     return p(s.cost);
   }
   function normalize(s) {
+    if (s.type === "vapes" && !s.brand) {      // frühere Eingabe „Kosten pro Stück“ bleibt als eigener Preis erhalten
+      s.brand = "andere"; s.kind = "einweg"; s.custom = true; s.pack = String(p(s.cost));
+    }
     if (s.type === "iqos" && s.product && IQOS_OLD[s.product]) s.product = IQOS_OLD[s.product];
     if (s.type === "iqos" && !s.product) { s.product = IQOS[0].id; s.custom = false; s.pack = ""; }
     if (s.type === "zigaretten" && s.size === undefined) {
@@ -754,6 +782,7 @@
   function normalizeNew(s) {
     if (s.type === "zigaretten" && s.size === undefined) { s.size = "20"; s.custom = false; s.pack = ""; }
     if (s.type === "iqos" && !s.product) { s.product = IQOS[0].id; s.custom = false; s.pack = ""; }
+    if (s.type === "vapes" && !s.brand) { s.brand = VAPE_BRANDS[0].id; s.kind = "einweg"; s.custom = false; s.pack = ""; }
   }
 
   function renderSources() {
@@ -794,7 +823,7 @@
       if (state.sources.length > 1) top.appendChild(del); else top.style.gridTemplateColumns = "1fr";
 
       card.appendChild(top);
-      if (s.type === "zigaretten" || s.type === "iqos") {
+      if (s.type === "zigaretten" || s.type === "iqos" || (s.type === "vapes" && s.brand)) {
         card.appendChild(packFields(s));
       } else {
         var pair = document.createElement("div");
@@ -807,28 +836,57 @@
     });
   }
 
-  // Zigaretten und IQOS: Packung bzw. Sorte wählen, Preis und Stückzahl folgen automatisch;
+  // Zigaretten, IQOS und Vapes: Auswahl per Dropdown, Preis und Stückzahl folgen automatisch;
   // nur die Menge pro Tag tippt man selbst.
   function packConfig(s) {
+    var base = { priceLabel: "Preis pro Packung in €", customLabel: "Eigenen Packungspreis eingeben", qtyPh: "Stück", hint: "" };
     if (s.type === "iqos") {
-      return {
-        label: "Sorte", hint: "Preise wie im IQOS-Shop angezeigt.",
+      return Object.assign(base, {
+        selects: [{
+          label: "Sorte", key: "product",
+          options: IQOS.map(function (x) { return { value: x.id, text: x.name }; }),
+          current: function () { return iqosProduct(s).id; },
+          select: function (v) { s.product = v; }
+        }],
+        hint: "Preise wie im IQOS-Shop angezeigt.",
         qtyLabel: "Sticks pro Tag", unitLabel: "Preis pro Stick", resetLabel: "Preis der Sorte verwenden",
-        options: IQOS.map(function (x) { return { value: x.id, text: x.name }; }),
         packInfo: function () { var pr = iqosProduct(s); return pr.size + " Stück · " + eur.format(s.custom ? p(s.pack) : pr.price); },
-        current: function () { return iqosProduct(s).id; },
-        select: function (v) { s.product = v; },
         listPrice: function () { return iqosProduct(s).price; }
-      };
+      });
     }
-    return {
-      label: "Packungsgröße", hint: "",
+    if (s.type === "vapes") {
+      var k = vapeKind(s);
+      return Object.assign(base, {
+        selects: [
+          { label: "Marke", key: "brand",
+            options: VAPE_BRANDS.map(function (x) { return { value: x.id, text: x.name }; }),
+            current: function () { return vapeBrand(s).id; },
+            select: function (v) { s.brand = v; s.kind = vapeBrand(s).kinds[0]; s.custom = false; s.pack = ""; },
+            rerender: true },
+          { label: "Art", key: "kind",
+            options: vapeBrand(s).kinds.map(function (id) { return { value: id, text: id === "einweg" ? "Einweg" : "Pods (2er-Pack)" }; }),
+            current: function () { return vapeBrand(s).kinds.indexOf(s.kind) >= 0 ? s.kind : vapeBrand(s).kinds[0]; },
+            select: function (v) { s.kind = v; s.custom = false; s.pack = ""; },
+            rerender: true }
+        ],
+        priceLabel: k.priceLabel, customLabel: "Eigenen Preis eingeben",
+        hint: "Richtwerte aus Händlerangeboten (Einweg etwa 7 €, Pods im 2er-Pack etwa 11 €), nicht je Marke. Trage über „Eigenen Preis“ deinen echten Preis ein. Die Menge darf ein Bruchteil sein, z. B. 0,5 für alle zwei Tage.",
+        qtyLabel: (k.unit === "Pod" ? "Pods" : "Einweg-Vapes") + " pro Tag", qtyPh: "z. B. 0,5",
+        unitLabel: "Preis pro " + k.unit, resetLabel: "Richtwert für den Preis verwenden",
+        packInfo: function () { return k.pack + " · ca. " + eur.format(s.custom ? p(s.pack) : k.price); },
+        listPrice: function () { return k.price; }
+      });
+    }
+    return Object.assign(base, {
+      selects: [{
+        label: "Packungsgröße", key: "size",
+        options: PACK_SIZES.map(function (n) { return { value: String(n), text: n + " Stück · ca. " + eur.format(estPrice(n)) }; }),
+        current: function () { return String(s.size); },
+        select: function (v) { s.size = v; }
+      }],
       qtyLabel: "Zigaretten pro Tag", unitLabel: "Preis pro Zigarette", resetLabel: "Richtwert für den Preis verwenden",
-      options: PACK_SIZES.map(function (n) { return { value: String(n), text: n + " Stück · ca. " + eur.format(estPrice(n)) }; }),
-      current: function () { return String(s.size); },
-      select: function (v) { s.size = v; },
       listPrice: function () { return estPrice(p(s.size) || 20); }
-    };
+    });
   }
 
   function packFields(s) {
@@ -836,29 +894,36 @@
     var wrap = document.createElement("div");
     wrap.className = "source";
 
-    var f = document.createElement("div");
-    f.className = "field";
-    var l = document.createElement("label");
-    l.setAttribute("for", "size-" + s.id);
-    l.textContent = cfg.label;
-    var sel = document.createElement("select");
-    sel.id = "size-" + s.id;
-    cfg.options.forEach(function (op) {
-      var o = document.createElement("option");
-      o.value = op.value; o.textContent = op.text;
-      if (op.value === cfg.current()) o.selected = true;
-      sel.appendChild(o);
+    cfg.selects.forEach(function (sc, idx) {
+      var f = document.createElement("div");
+      f.className = "field";
+      var l = document.createElement("label");
+      var sid = (idx === 0 ? "size-" : "size" + idx + "-") + s.id;
+      l.setAttribute("for", sid);
+      l.textContent = sc.label;
+      var sel = document.createElement("select");
+      sel.id = sid;
+      sc.options.forEach(function (op) {
+        var o = document.createElement("option");
+        o.value = op.value; o.textContent = op.text;
+        if (op.value === sc.current()) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change", function () {
+        sc.select(sel.value); persist();
+        if (sc.rerender) renderSources(); else updateCalc();
+        renderHome();
+      });
+      f.appendChild(l); f.appendChild(sel);
+      wrap.appendChild(f);
     });
-    sel.addEventListener("change", function () { cfg.select(sel.value); persist(); updateCalc(); renderHome(); });
-    f.appendChild(l); f.appendChild(sel);
-    wrap.appendChild(f);
 
     if (s.custom) {
-      wrap.appendChild(numField("pack-" + s.id, "Preis pro Packung in €", s, "pack", "0,00", updateCalc));
+      wrap.appendChild(numField("pack-" + s.id, cfg.priceLabel, s, "pack", "0,00", updateCalc));
     }
     var toggle = document.createElement("button");
     toggle.type = "button"; toggle.className = "link-btn";
-    toggle.textContent = s.custom ? cfg.resetLabel : "Eigenen Packungspreis eingeben";
+    toggle.textContent = s.custom ? cfg.resetLabel : cfg.customLabel;
     toggle.addEventListener("click", function () {
       s.custom = !s.custom;
       if (s.custom && !s.pack) s.pack = String(Math.round(cfg.listPrice() * 100) / 100);
@@ -866,7 +931,7 @@
     });
     wrap.appendChild(toggle);
 
-    wrap.appendChild(numField("qty-" + s.id, cfg.qtyLabel, s, "qty", "Stück", updateCalc));
+    wrap.appendChild(numField("qty-" + s.id, cfg.qtyLabel, s, "qty", cfg.qtyPh, updateCalc));
 
     var calc = document.createElement("div");
     calc.className = "calc";
