@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a1730" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e4222e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Rauchfrei</title>
 <meta name="claude:search" content="Eine Handy-App für rauchfreie Tage. Die Übersicht zeigt große Zahlen für rauchfreie Tage und gespartes Geld. In den Einstellungen wählt man den Starttag und die Konsumquellen wie Zigaretten, Zigarren, Vapes oder IQOS mit Menge pro Tag und Kosten pro Stück. Untere Menüleiste mit zwei Bereichen, Abstände und Größen nach der Fibonacci-Folge.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   /* Layout: eine Handy-Spalte. Oben der Inhalt des gewählten Bereichs, unten die Menüleiste mit zwei Punkten.
      Alle Abstände, Radien und Schriftgrößen stammen aus der Fibonacci-Folge bis 31: 1, 2, 3, 5, 8, 13, 21.
@@ -20,27 +20,28 @@
     --field-h: calc(var(--f21) + var(--f21) + var(--f3));   /* 45 = 21+21+3 */
     --hero: calc(var(--f21) * 3);                           /* 63 = 3×21 */
 
-    --bg: #eef2f6;
-    --card: #ffffff;
-    --ink: #101a2b;
-    --muted: #566377;
-    --accent: #0a7f6e;
-    --money: #a35f00;
-    --line: #d5dde7;
-    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --bg: #e4222e;      /* Hintergrund: Rot */
+    --card: #ffffff;    /* Kästchen: Weiß */
+    --field: #f2f2f2;   /* Eingabefelder */
+    --ink: #111111;     /* Schrift: Schwarz */
+    --num: #111111;     /* große Zahlen */
+    --muted: #4f4f4f;
+    --accent: #c8102e;  /* Balken und Menümarke */
+    --line: #dcdcdc;
+    --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
     --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #0a1730; --card: #12264a; --ink: #f1e6d2; --muted: #bfae92;
-      --accent: #dfc69a; --money: #f6e3bd; --line: #2a4069;
+      --bg: #000000; --card: #12264a; --field: #0a1730; --ink: #f1e6d2; --num: #f1e6d2; --muted: #bfae92;
+      --accent: #dfc69a; --line: #2a4069;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #0a1730; --card: #12264a; --ink: #f1e6d2; --muted: #bfae92;
-    --accent: #dfc69a; --money: #f6e3bd; --line: #2a4069;
+    --bg: #000000; --card: #12264a; --field: #0a1730; --ink: #f1e6d2; --num: #f1e6d2; --muted: #bfae92;
+    --accent: #dfc69a; --line: #2a4069;
     color-scheme: dark;
   }
 
@@ -64,25 +65,25 @@
   }
   .screen[hidden] { display: none; }
 
-  h1 { font-family: var(--font-display); font-size: var(--f21); font-weight: 800; margin: 0; line-height: 1.2; }
-  h2 { font-family: var(--font-display); font-size: var(--f13); font-weight: 600; margin: 0; color: var(--muted); text-transform: none; }
+  h1 { font-family: var(--font-display); font-size: var(--f21); font-weight: 800; margin: 0; line-height: 1.2; color: var(--ink); }
+  h2 { font-family: var(--font-body); font-size: var(--f13); font-weight: 700; margin: 0; color: var(--muted); text-transform: none; }
   .card { background: var(--card); border: var(--f1) solid var(--line); border-radius: var(--f13); padding: var(--f21); }
   .stack { display: flex; flex-direction: column; gap: var(--f8); }
 
   /* Übersicht */
   .hero { display: flex; flex-direction: column; gap: var(--f3); }
-  .days { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--hero) + var(--f21)); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .days { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--hero) + var(--f21)); line-height: 1; color: var(--num); font-variant-numeric: lining-nums tabular-nums; }
   .days-label { font-size: var(--f21); font-weight: 500; line-height: 1.2; }
   .since { color: var(--muted); }
 
   .money { display: flex; flex-direction: column; gap: var(--f3); }
-  .money .big { font-family: var(--font-display); font-weight: 800; font-size: var(--hero); line-height: 1.05; color: var(--money); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .money .big { font-family: var(--font-display); font-weight: 800; font-size: var(--hero); line-height: 1.05; color: var(--num); font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
   .money .sub { color: var(--muted); }
 
   .tiles { display: grid; grid-template-columns: 3fr 5fr; gap: var(--f13); }
   .tile { display: flex; flex-direction: column; gap: var(--f3); padding: var(--f13); border-radius: var(--f13); background: var(--card); border: var(--f1) solid var(--line); min-width: 0; }
   .tile .k { color: var(--muted); }
-  .tile .v { font-family: var(--font-display); font-weight: 800; font-size: var(--f21); line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .tile .v { font-family: var(--font-display); font-weight: 800; font-size: var(--f21); line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
 
   .mile-head { display: flex; justify-content: space-between; gap: var(--f8); flex-wrap: wrap; }
   .mile-head span:last-child { color: var(--muted); }
@@ -99,31 +100,31 @@
   .field { display: flex; flex-direction: column; gap: var(--f5); min-width: 0; }
   label { color: var(--muted); font-weight: 500; }
   input, select {
-    font: inherit; font-size: var(--f21); color: var(--ink); background: var(--bg);
+    font: inherit; font-size: var(--f21); color: var(--ink); background: var(--field);
     border: var(--f1) solid var(--line); border-radius: var(--f8);
     height: var(--field-h); padding: 0 var(--f13); width: 100%; min-width: 0;
   }
   select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - var(--f21)) 50%, calc(100% - var(--f13)) 50%; background-size: var(--f8) var(--f8); background-repeat: no-repeat; padding-right: calc(var(--f21) + var(--f13)); }
-  input:focus-visible, select:focus-visible, button:focus-visible { outline: var(--f2) solid var(--accent); outline-offset: var(--f1); }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: var(--f2) solid var(--ink); outline-offset: var(--f2); }
 
   .source { display: flex; flex-direction: column; gap: var(--f13); }
   .source-top { display: grid; grid-template-columns: 1fr auto; gap: var(--f8); align-items: end; }
   .pair { display: grid; grid-template-columns: 2fr 3fr; gap: var(--f13); }
   .icon-btn {
     height: var(--field-h); width: var(--field-h); border-radius: var(--f8);
-    border: var(--f1) solid var(--line); background: var(--bg); color: var(--muted);
+    border: var(--f1) solid var(--line); background: var(--field); color: var(--muted);
     font-size: var(--f21); line-height: 1; cursor: pointer;
   }
   .btn {
-    height: var(--field-h); border-radius: var(--f13); border: var(--f2) dashed var(--accent);
-    background: transparent; color: var(--accent); font: inherit; font-weight: 700; font-size: var(--f13); cursor: pointer;
+    height: var(--field-h); border-radius: var(--f13); border: var(--f2) solid var(--ink);
+    background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: var(--f13); cursor: pointer;
   }
   .summary { display: flex; justify-content: space-between; gap: var(--f13); align-items: baseline; }
-  .summary b { font-family: var(--font-display); font-size: var(--f21); font-variant-numeric: tabular-nums; }
+  .summary b { font-family: var(--font-display); font-weight: 800; font-size: var(--f21); font-variant-numeric: lining-nums tabular-nums; }
   .hint { color: var(--muted); margin: 0; }
-  .calc { display: flex; flex-direction: column; gap: var(--f3); padding: var(--f13); background: var(--bg); border-radius: var(--f8); }
+  .calc { display: flex; flex-direction: column; gap: var(--f3); padding: var(--f13); background: var(--field); border-radius: var(--f8); }
   .calc b { font-variant-numeric: tabular-nums; }
-  .link-btn { align-self: flex-start; background: none; border: 0; padding: var(--f5) 0; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+  .link-btn { align-self: flex-start; background: none; border: 0; padding: var(--f5) 0; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
 
   /* Menüleiste */
   nav {
@@ -132,11 +133,12 @@
   }
   nav button {
     display: flex; flex-direction: column; align-items: center; gap: var(--f5);
-    padding: var(--f13) var(--f8); background: none; border: 0; color: var(--muted);
+    padding: var(--f13) var(--f8); background: none; border: 0; border-top: var(--f3) solid transparent; color: var(--muted);
     font: inherit; font-weight: 500; cursor: pointer; min-height: calc(var(--f21) * 3);
   }
   nav button svg { width: var(--f21); height: var(--f21); }
-  nav button[aria-selected="true"] { color: var(--accent); font-weight: 700; }
+  nav button[aria-selected="true"] { color: var(--ink); font-weight: 700; border-top-color: var(--accent); }
+  nav button[aria-selected="true"] svg { color: var(--accent); }
 </style>
 </head>
 <body>
